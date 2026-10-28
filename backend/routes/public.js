@@ -8,6 +8,8 @@ const { NotFoundError, ValidationError } = require('../utils/errors');
 const { safeStr, shuffle } = require('../utils/validation');
 const { dbHelpers } = require('../models/db');
 const { checkTournamentLimit, rateLimit } = require('../middleware/auth');
+const { CATEGORIES, getCategory, matchCategory, publicShape } = require('../config/categories');
+const { distanceKm } = require('../utils/geo');
 
 const router = express.Router();
 
@@ -47,6 +49,17 @@ router.get('/health', asyncHandler(async (_req, res) => {
     users: uCount,
     timestamp: new Date().toISOString(),
   });
+}));
+
+// Av sahaları — kategori listesi (+ isteğe bağlı bölgeye göre sayım)
+router.get('/categories', asyncHandler(async (req, res) => {
+  const q = { is_active: 1 };
+  if (req.query.area) q.area = safeStr(req.query.area, 100);
+  const all = await dbHelpers.find('restaurants', q);
+  res.json(CATEGORIES.map(c => ({
+    ...publicShape(c),
+    count: c.all ? all.length : all.filter(r => matchCategory(r, c)).length,
+  })));
 }));
 
 // List areas with restaurant counts
@@ -89,7 +102,8 @@ router.get('/cuisines', asyncHandler(async (req, res) => {
 
 // Catalog — shuffled restaurants for tournament
 router.get('/catalog', asyncHandler(async (req, res) => {
-  const { area, cuisine, limit = 16, price_min, price_max, meal_type } = req.query;
+  const { area, cuisine, limit = 16, price_min, price_max, meal_type, category, lat, lng, radius } = req.query;
+  const cat = getCategory(category);
   const q = { is_active: 1 };
   if (area) q.area = safeStr(area, 100);
   if (cuisine) q.cuisine = safeStr(cuisine, 100);
@@ -128,7 +142,19 @@ router.get('/catalog', asyncHandler(async (req, res) => {
     ];
   }
 
-  const all = await dbHelpers.find('restaurants', q);
+  let all = await dbHelpers.find('restaurants', q);
+
+  // Av sahası (kategori) filtresi — DB-agnostik, JS tarafında
+  if (cat && !cat.all) all = all.filter(r => matchCategory(r, cat));
+
+  // Konum verildiyse mesafe ekle + yarıçap içinde tut
+  const latNum = parseFloat(lat), lngNum = parseFloat(lng);
+  if (!isNaN(latNum) && !isNaN(lngNum)) {
+    const radiusKm = Math.min(Math.max(parseFloat(radius) || 0, 0), 30);
+    all = all.map(r => ({ ...r, distance_km: distanceKm(latNum, lngNum, r.lat, r.lng) }));
+    if (radiusKm > 0) all = all.filter(r => r.distance_km === null || r.distance_km <= radiusKm);
+  }
+
   const l = Math.min(parseInt(limit) || 16, 64);
   res.json(shuffle(all).slice(0, l));
 }));

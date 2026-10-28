@@ -1,33 +1,51 @@
-/* ─── FoodHunt v8 — KOR / OCAK ─────────────────────────────────────────── */
-/* Kömür siyahı + lav turuncusu. Turuncu = kor/ısı. Dark-first, tek tema. */
-/* Tipografi: Futura (Mac/iOS'ta native) → Jost (web fallback) */
-@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800;900&display=swap');
+/* ─── FoodHunt v9 — SAHA REHBERİ ──────────────────────────────────────── */
+/* Yemek yakalama rehberi. Kâğıt + mürekkep + iki işaret rengi:            */
+/*   Orman (birincil, güven / "yakalandı")  ·  Blaze (iz işareti, vurgu)   */
+/* Tipografi: Syne (display, köşeli-karakterli) + Manrope (gövde)          */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Tema değişkenleri — KOR paleti ─────────────────────────────────── */
-/* RGB ondalık format — Tailwind'in `/<alpha-value>` ile uyumlu */
-/* Dark-first tasarım: light ve dark ikisi de kömür — tek, tutarlı kimlik */
-:root, [data-theme="light"], [data-theme="dark"] {
-  --bg:       11 9 8;        /* #0B0908 — kömür zemin */
-  --surface:  21 15 12;      /* #150F0C — kart / yüzey */
-  --elevated: 36 26 20;      /* #241A14 — hover / raised */
-  --fg:       245 237 227;   /* #F5EDE3 — krem metin */
-  --muted:    138 126 115;   /* #8A7E73 — kül (ikincil metin) */
-  --border:   42 33 27;      /* #2A211B — ince kenarlık */
-  --tint:     255 90 31;     /* #FF5A1F — lav turuncusu (kor) */
-  --tint2:    255 122 60;    /* #FF7A3C — parlak kor */
-  --success:  52 199 89;     /* #34C759 */
-  --danger:   239 68 68;     /* #EF4444 */
-  --html-bg:  #0B0908;
+/* ─── Tema değişkenleri ───────────────────────────────────────────────── */
+/* RGB ondalık — Tailwind `/<alpha-value>` uyumlu. Light = gündüz avı (kâğıt). */
+:root, [data-theme="light"] {
+  --bg:       243 238 228;   /* #F3EEE4 kemik kâğıt */
+  --surface:  252 250 245;   /* #FCFAF5 kart */
+  --elevated: 232 225 211;   /* #E8E1D3 dolgu / hover */
+  --fg:       23 21 18;      /* #171512 mürekkep */
+  --muted:    110 102 92;    /* #6E665C kurşun kalem */
+  --border:   205 196 181;   /* #CDC4B5 hat */
+  --ink:      23 21 18;      /* sert kenarlık & gölge */
+  --tint:     22 92 58;      /* #165C3A orman */
+  --tint2:    255 184 0;     /* #FFB800 blaze (iz işareti) */
+  --success:  22 92 58;
+  --danger:   198 40 40;     /* #C62828 */
+  --html-bg:  #F3EEE4;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    /* Kor tasarımı dark-first — sistem light olsa da kömür kalır */
-    --html-bg: #0B0908;
+[data-theme="dark"] {
+  --bg:       18 20 17;      /* #121411 gece ormanı */
+  --surface:  27 31 26;      /* #1B1F1A */
+  --elevated: 40 46 38;      /* #282E26 */
+  --fg:       243 238 228;   /* kâğıt rengi metin */
+  --muted:    158 150 138;   /* #9E968A */
+  --border:   58 64 55;      /* #3A4037 */
+  --ink:      243 238 228;
+  --tint:     74 192 120;    /* #4AC078 gece yeşili (kontrast için açık) */
+  --tint2:    255 196 40;    /* #FFC428 */
+  --success:  74 192 120;
+  --danger:   255 107 107;
+  --html-bg:  #121411;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: 18 20 17; --surface: 27 31 26; --elevated: 40 46 38;
+    --fg: 243 238 228; --muted: 158 150 138; --border: 58 64 55; --ink: 243 238 228;
+    --tint: 74 192 120; --tint2: 255 196 40; --success: 74 192 120; --danger: 255 107 107;
+    --html-bg: #121411;
   }
 }
 
@@ -42,7 +60,7 @@
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-    transition: background-color 0.18s ease;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
   * { box-sizing: border-box; }
   :focus-visible { @apply outline-2 outline-brand-coral outline-offset-2; }
@@ -52,13 +70,8 @@
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   }
 
-  .no-select {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
+  .no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
-  /* Scrollbar — sade */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgb(var(--muted) / 0.3); border-radius: 4px; }
@@ -66,162 +79,191 @@
 }
 
 @layer components {
-  /* ─── KOR kimlik parçaları ────────────────────────────────── */
-  /* Kinetik marker: kelimenin altını çizen -9° eğik kor şeridi */
-  .kor-mark { position: relative; display: inline-block; }
-  .kor-mark::after {
-    content: ''; position: absolute; left: -2px; right: -2px; bottom: 0.09em;
-    height: 0.26em; background: rgb(var(--tint)); z-index: -1;
-    transform: skewX(-9deg); box-shadow: 0 0 22px rgba(255, 90, 31, 0.5);
+  /* ─── SAHA kimlik parçaları ─────────────────────────────────────────── */
+
+  /* Kâğıt dokusu — tüm ekranın üstüne çok hafif grain */
+  .paper-grain {
+    position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0.18; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  /* Akkor CTA — parlayan lav butonu */
-  .btn-kor {
-    @apply relative text-center font-bold uppercase tracking-wider
-           text-[#160A04] rounded-sm px-5 py-4 select-none cursor-pointer
-           transition-opacity duration-150 hover:opacity-95 active:opacity-80 disabled:opacity-40;
-    background: rgb(var(--tint));
-    box-shadow: 0 0 30px rgba(255, 90, 31, 0.4);
+  [data-theme="dark"] .paper-grain { opacity: 0.12; mix-blend-mode: overlay; }
+
+  /* Saha kartı — mürekkep kenarlık + sert ofset gölge (damga / rehber sayfası hissi) */
+  .field-card {
+    @apply relative bg-brand-surface rounded-2xl;
+    border: 1.5px solid rgb(var(--ink));
+    box-shadow: 4px 4px 0 rgb(var(--ink));
   }
-  /* Grain doku — tüm ekranın üstüne hafif film */
-  .kor-grain {
-    position: absolute; inset: 0; pointer-events: none; z-index: 2;
-    opacity: 0.28; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  .field-card-flat {
+    @apply relative bg-brand-surface rounded-2xl;
+    border: 1.5px solid rgb(var(--border));
+  }
+  .field-card-press {
+    @apply transition-transform duration-100 cursor-pointer select-none;
+  }
+  .field-card-press:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgb(var(--ink)); }
+
+  /* İz işareti — kelimenin altındaki blaze şeridi */
+  .blaze-mark { position: relative; display: inline-block; }
+  .blaze-mark::after {
+    content: ''; position: absolute; left: -0.04em; right: -0.04em; bottom: 0.06em;
+    height: 0.28em; background: rgb(var(--tint2)); z-index: -1; transform: skewX(-6deg);
   }
 
-  /* ─── Buttons ─────────────────────────────────────────────── */
+  /* Av butonu — mürekkep zemin, blaze ofset gölge */
+  .btn-hunt {
+    @apply relative inline-flex items-center justify-center gap-2 w-full font-display font-bold uppercase
+           tracking-[0.08em] text-[15px] rounded-xl px-5 py-4 min-h-[56px] select-none cursor-pointer
+           transition-transform duration-100 disabled:opacity-40 disabled:cursor-not-allowed;
+    background: rgb(var(--ink)); color: rgb(var(--bg));
+    border: 1.5px solid rgb(var(--ink));
+    box-shadow: 4px 4px 0 rgb(var(--tint2));
+  }
+  .btn-hunt:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgb(var(--tint2)); }
+
+  /* Orman butonu — "yakalandı" / sipariş CTA */
+  .btn-forest {
+    @apply btn-hunt;
+    background: rgb(var(--tint)); color: #FFFFFF; border-color: rgb(var(--tint));
+    box-shadow: 4px 4px 0 rgb(var(--ink));
+  }
+  .btn-forest:not(:disabled):active { box-shadow: 2px 2px 0 rgb(var(--ink)); }
+
+  /* Hayalet buton */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 font-sans font-bold text-sm rounded-xl px-4 py-3 min-h-[44px]
+           bg-transparent text-brand-cream select-none cursor-pointer transition-opacity active:opacity-60 disabled:opacity-40;
+    border: 1.5px solid rgb(var(--border));
+  }
+
+  /* Çip — seçili olanda mürekkep dolgu */
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-bold
+           select-none cursor-pointer transition-colors shrink-0 text-brand-cream bg-transparent;
+    border: 1.5px solid rgb(var(--border));
+  }
+  .chip-on { background: rgb(var(--ink)); color: rgb(var(--bg)); border-color: rgb(var(--ink)); }
+
+  /* Damga — eğik, blaze kenarlıklı etiket (YAKALANDI) */
+  .stamp {
+    @apply inline-block font-display font-extrabold uppercase tracking-[0.18em] text-[11px] px-3 py-1 rounded-md;
+    color: rgb(var(--tint2)); border: 2px solid rgb(var(--tint2)); transform: rotate(-6deg);
+    box-shadow: 0 0 0 2px rgb(var(--bg)), 0 0 0 3.5px rgb(var(--tint2));
+    background: rgb(var(--bg));
+  }
+  .stamp-forest { color: #FFFFFF; background: rgb(var(--tint)); border-color: rgb(var(--tint)); box-shadow: 0 0 0 2px rgb(var(--bg)), 0 0 0 3.5px rgb(var(--tint)); }
+
+  /* Özellik satırı (tale-of-tape) */
+  .stat-row { @apply flex items-center justify-between py-2 text-[13px]; border-bottom: 1px dashed rgb(var(--border)); }
+  .stat-row:last-child { border-bottom: 0; }
+  .stat-k { @apply text-brand-muted font-semibold uppercase tracking-[0.1em] text-[10px]; }
+  .stat-v { @apply font-bold text-brand-cream tabular-nums; }
+
+  /* Section etiketi — rehber başlığı */
+  .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.2em] text-brand-muted; }
+
+  /* İz — tur ilerlemesi (noktalı patika) */
+  .trail { @apply flex items-center gap-1.5; }
+  .trail-dot { @apply w-2 h-2 rounded-full; background: rgb(var(--border)); }
+  .trail-dot.done { background: rgb(var(--tint)); }
+  .trail-dot.now { background: rgb(var(--tint2)); box-shadow: 0 0 0 3px rgb(var(--tint2) / 0.25); }
+
+  /* ─── Legacy sınıflar (Auth/Admin/Legal/Onboarding kullanır) ──────── */
   .btn-primary {
-    @apply bg-brand-coral text-white font-semibold rounded-xl px-5 py-3
-           text-base border-0 min-h-[44px]
-           transition-opacity duration-150 select-none cursor-pointer
-           hover:opacity-90 active:opacity-60 disabled:opacity-40;
+    @apply font-semibold rounded-xl px-5 py-3 text-base min-h-[44px]
+           transition-transform duration-100 select-none cursor-pointer disabled:opacity-40;
+    background: rgb(var(--ink)); color: rgb(var(--bg)); border: 1.5px solid rgb(var(--ink));
+    box-shadow: 3px 3px 0 rgb(var(--tint2));
   }
+  .btn-primary:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgb(var(--tint2)); }
   .btn-secondary {
-    @apply bg-brand-elevated text-brand-coral font-semibold rounded-xl px-5 py-3
-           text-base border-0 min-h-[44px]
-           transition-opacity duration-150 select-none cursor-pointer
-           hover:opacity-90 active:opacity-60 disabled:opacity-40;
+    @apply bg-brand-elevated text-brand-cream font-semibold rounded-xl px-5 py-3 text-base min-h-[44px]
+           transition-opacity duration-150 select-none cursor-pointer hover:opacity-90 active:opacity-60 disabled:opacity-40;
+    border: 1.5px solid rgb(var(--border));
   }
-  .btn-amber {
-    @apply btn-primary;
-  }
+  .btn-amber { @apply btn-primary; }
+  .btn-kor { @apply btn-hunt; }
 
-  /* ─── Cards — iOS inset grouped: kenarlıksız, yüzey rengiyle ayrışır ── */
-  .card {
-    @apply bg-brand-surface rounded-2xl border-0 overflow-hidden shadow-card;
-  }
-  .card-hover {
-    @apply transition-all duration-200 cursor-pointer
-           hover:shadow-pop active:opacity-80;
-  }
-  .card-glass {
-    background: rgb(var(--surface) / 0.72);
-    backdrop-filter: blur(24px) saturate(1.4);
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    @apply rounded-2xl border-0;
-  }
+  .card { @apply field-card-flat overflow-hidden; }
+  .card-hover { @apply transition-all duration-200 cursor-pointer active:opacity-80; }
+  .card-glass { background: rgb(var(--surface) / 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); @apply rounded-2xl; border: 1.5px solid rgb(var(--border)); }
 
-  /* ─── Badges ─────────────────────────────────────────────── */
-  .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5
-           text-xs font-medium;
-  }
-  .badge-coral { @apply badge bg-brand-coral/15 text-brand-coral; }
-  .badge-amber { @apply badge bg-brand-elevated text-brand-cream; }
-  .badge-fresh { @apply badge bg-brand-fresh/15 text-brand-fresh; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .badge-coral { @apply badge; background: rgb(var(--tint) / 0.12); color: rgb(var(--tint)); }
+  .badge-amber { @apply badge; background: rgb(var(--tint2) / 0.2); color: rgb(var(--fg)); }
+  .badge-fresh { @apply badge; background: rgb(var(--success) / 0.12); color: rgb(var(--success)); }
 
-  /* ─── Social login button ────────────────────────────────── */
   .social-btn {
-    @apply w-full inline-flex items-center justify-center gap-2.5
-           bg-brand-surface text-brand-cream font-semibold rounded-xl px-4 py-3
-           text-base border-0 min-h-[44px] shadow-card
-           transition-opacity duration-150 cursor-pointer
+    @apply w-full inline-flex items-center justify-center gap-2.5 bg-brand-surface text-brand-cream font-semibold
+           rounded-xl px-4 py-3 text-base min-h-[44px] transition-opacity duration-150 cursor-pointer
            hover:opacity-90 active:opacity-60 disabled:opacity-40;
+    border: 1.5px solid rgb(var(--border));
   }
-
-  /* ─── Inputs — iOS dolgulu alan, kenarlıksız ─────────────── */
   .input-field {
-    @apply bg-brand-surface border-0 rounded-xl px-4 py-3 min-h-[44px]
-           text-base text-brand-cream placeholder:text-brand-muted w-full
-           focus:outline-none focus:ring-2 focus:ring-brand-coral/60
-           transition-shadow duration-150;
+    @apply bg-brand-surface rounded-xl px-4 py-3 min-h-[44px] text-base text-brand-cream placeholder:text-brand-muted w-full
+           focus:outline-none transition-shadow duration-150;
+    border: 1.5px solid rgb(var(--border));
   }
+  .input-field:focus { border-color: rgb(var(--ink)); box-shadow: 3px 3px 0 rgb(var(--tint2)); }
   .select-field {
     @apply input-field appearance-none cursor-pointer bg-no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238E8E93' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
-    background-position: right 12px center;
-    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236E665C' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
+    background-position: right 12px center; padding-right: 36px;
   }
-
-  /* iOS hairline separator — border yerine liste içi ayraçlarda kullan */
-  .hairline { box-shadow: inset 0 -0.5px 0 rgb(var(--border)); }
+  .hairline { box-shadow: inset 0 -1px 0 rgb(var(--border)); }
+  .kor-grain { display: none; }
+  .kor-mark { @apply blaze-mark; }
 }
 
 @layer utilities {
-  /* Eski gradient tipografi sınıfları — düz renk */
-  .text-gradient,
-  .text-gradient-warm {
-    color: rgb(var(--fg));
-    background: none;
-    -webkit-text-fill-color: currentColor;
-  }
-  .glass {
-    background: rgb(var(--surface) / 0.72);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    border: 0;
-  }
+  .text-gradient, .text-gradient-warm { color: rgb(var(--fg)); background: none; -webkit-text-fill-color: currentColor; }
+  .glass { background: rgb(var(--surface) / 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
   .shimmer {
-    background: linear-gradient(90deg, transparent 25%, rgb(var(--muted) / 0.1) 50%, transparent 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.8s linear infinite;
+    background: linear-gradient(90deg, transparent 25%, rgb(var(--muted) / 0.12) 50%, transparent 75%);
+    background-size: 200% 100%; animation: shimmer 1.8s linear infinite;
   }
-
-  /* Legacy "glow" utilities — iOS sadeliğinde nötr */
   .progress-glow { box-shadow: none; }
-  .winner-card-glow { box-shadow: 0 0 0 2px rgb(var(--tint)); }
+  .winner-card-glow { box-shadow: 4px 4px 0 rgb(var(--tint)); }
   .ambient-glow { display: none; }
   .vs-badge { animation: none; }
-  .food-overlay {
-    background: linear-gradient(to top, rgb(var(--surface)) 0%, rgb(var(--surface) / 0.4) 40%, transparent 100%);
-  }
-  .bracket-line {
-    border-right: 1px solid rgb(var(--border));
-    border-top:   1px solid rgb(var(--border));
-    border-bottom:1px solid rgb(var(--border));
-  }
-
-  /* Price dots */
+  .food-overlay { background: linear-gradient(to top, rgb(var(--surface)) 0%, rgb(var(--surface) / 0.4) 40%, transparent 100%); }
+  .bracket-line { border-right: 1px solid rgb(var(--border)); border-top: 1px solid rgb(var(--border)); border-bottom: 1px solid rgb(var(--border)); }
   .price-dot { width: 5px; height: 5px; border-radius: 50%; }
-  .price-dot.active   { background: rgb(var(--fg)); }
+  .price-dot.active { background: rgb(var(--fg)); }
   .price-dot.inactive { background: rgb(var(--muted) / 0.3); }
+
+  /* Harita ızgarası — ana ekran arka planı (topografik his) */
+  .map-grid {
+    background-image:
+      linear-gradient(rgb(var(--ink) / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--ink) / 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 }
 
-@keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
-}
-
-/* Skeleton shimmer */
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .skeleton-shimmer {
-  background: linear-gradient(90deg, transparent 25%, rgb(var(--muted) / 0.1) 50%, transparent 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background: linear-gradient(90deg, transparent 25%, rgb(var(--muted) / 0.12) 50%, transparent 75%);
+  background-size: 200% 100%; animation: shimmer 1.5s infinite;
 }
 
 /* Confetti */
 @keyframes confetti      { 0% { transform: translateY(0) rotate(0deg); opacity:1; } 100% { transform: translateY(100vh) rotate(720deg); opacity:0; } }
 @keyframes confetti-fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity:1; } 100% { transform: translateY(110vh) rotate(720deg); opacity:0; } }
 .animate-confetti-fall { animation: confetti-fall linear forwards; }
-.confetti-piece {
-  position: fixed; top: -10px; width: 8px; height: 8px;
-  border-radius: 2px; animation: confetti 3s ease-in-out forwards;
-}
+.confetti-piece { position: fixed; top: -10px; width: 8px; height: 8px; border-radius: 2px; animation: confetti 3s ease-in-out forwards; }
 
-/* Legacy animation class isimleri — fade/slide'a indirgenmiş */
+/* Damga vuruşu — şampiyon ekranı */
+@keyframes stampIn { 0% { transform: rotate(-6deg) scale(1.8); opacity: 0; } 60% { transform: rotate(-6deg) scale(0.95); opacity: 1; } 100% { transform: rotate(-6deg) scale(1); opacity: 1; } }
+.animate-stamp { animation: stampIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+/* Kart seçimi — kazanan yukarı kalkar */
+@keyframes pickLift { 0% { transform: translate(0,0); } 100% { transform: translate(-2px,-4px); } }
+.animate-pick { animation: pickLift 0.18s ease-out both; }
+
 .animate-round-pulse       { animation: slideUp 0.25s ease-out; }
 .animate-victory-glow      { animation: fadeIn  0.25s ease-out; }
 .animate-card-slide-left   { animation: slideUp 0.25s ease-out; }

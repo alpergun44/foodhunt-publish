@@ -321,6 +321,7 @@ async function start() {
     await seedCards();
     await seedRestaurants();
     await seedRegions();
+    require('./services/sync').startScheduler().catch(e => logger.error('Sync scheduler', { error: e.message }));
     app.listen(PORT, () => {
       logger.info(`FoodHunt API v2.3 running`, { port: PORT, db_type: process.env.DB_TYPE || 'nedb' });
       console.log(`[FoodHunt] API running on http://localhost:${PORT}`);

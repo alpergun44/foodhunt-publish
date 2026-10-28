@@ -101,6 +101,22 @@ export interface Restaurant {
   ilce?: string;
   mahalle?: string;
   top3_products?: { name: string; emoji: string }[];
+  distance_km?: number | null;
+  category_ids?: string[];
+  business_status?: string;
+  phone?: string;
+  stale?: boolean;
+}
+
+export interface HuntCategory {
+  id: string;
+  label: string;
+  short: string;
+  emoji: string;
+  tagline: string;
+  hours: [number, number] | null;
+  all: boolean;
+  count?: number;
 }
 
 export interface TournamentSlot {
@@ -224,14 +240,20 @@ function authHeaders(token: string): Record<string, string> {
 
 // ─── Public API ─────────────────────────────────────────────────────────────
 export const api = {
-  getCatalog: (area?: string, cuisine?: string, limit = 16, signal?: AbortSignal, mealType?: string): Promise<Restaurant[]> => {
+  getCatalog: (area?: string, cuisine?: string, limit = 16, signal?: AbortSignal, mealType?: string, opts?: { category?: string; lat?: number; lng?: number; radiusKm?: number }): Promise<Restaurant[]> => {
     const p = new URLSearchParams();
     if (area) p.set('area', area);
     if (cuisine) p.set('cuisine', cuisine);
     if (mealType && mealType !== 'all') p.set('meal_type', mealType);
+    if (opts?.category && opts.category !== 'hepsi') p.set('category', opts.category);
+    if (typeof opts?.lat === 'number' && typeof opts?.lng === 'number') { p.set('lat', String(opts.lat)); p.set('lng', String(opts.lng)); }
+    if (opts?.radiusKm) p.set('radius', String(opts.radiusKm));
     p.set('limit', String(limit));
     return safeFetch(`${BASE}/catalog?${p}`, { signal });
   },
+
+  getCategories: (area?: string): Promise<HuntCategory[]> =>
+    safeFetch(`${BASE}/categories${area ? `?area=${encodeURIComponent(area)}` : ''}`),
 
   getAreas: (): Promise<{ area: string; count: number }[]> =>
     safeFetch(`${BASE}/areas`),
@@ -258,7 +280,7 @@ export const api = {
   },
 
   // ─── Nearby / Location-based ──────────────────────────────────────────────
-  getNearby: (lat: number, lng: number, radius = 2000, limit = 16, cuisine?: string, mealType?: string): Promise<NearbyResult> => {
+  getNearby: (lat: number, lng: number, radius = 2000, limit = 16, cuisine?: string, mealType?: string, category?: string): Promise<NearbyResult> => {
     const p = new URLSearchParams({
       lat: String(lat),
       lng: String(lng),
@@ -267,6 +289,7 @@ export const api = {
     });
     if (cuisine) p.set('cuisine', cuisine);
     if (mealType && mealType !== 'all') p.set('meal_type', mealType);
+    if (category && category !== 'hepsi') p.set('category', category);
     return safeFetch(`${BASE}/nearby?${p}`);
   },
 

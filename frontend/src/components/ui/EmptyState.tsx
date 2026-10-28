@@ -39,9 +39,9 @@ export function NoRestaurantsFound({ onReset }: { onReset?: () => void }) {
         <div className="absolute -top-2 -right-4 text-3xl animate-bounce" style={{ animationDelay: '0.5s' }}>❓</div>
       </div>
       <div className="space-y-2">
-        <h3 className="text-xl font-bold text-brand-cream">Restoran Bulunamadı</h3>
+        <h3 className="text-xl font-bold text-brand-cream">Bu sahada av yok</h3>
         <p className="text-brand-muted text-sm leading-relaxed">
-          Seçtiğin filtrelere uygun yeterli restoran yok. Farklı bir bölge veya mutfak türü deneyebilirsin.
+          Bu kategori ve bölgede yeterli restoran yok. Başka bir av sahası, daha geniş yarıçap ya da "Serbest Av" dene.
         </p>
       </div>
       <div className="flex flex-col gap-2">
@@ -51,11 +51,11 @@ export function NoRestaurantsFound({ onReset }: { onReset?: () => void }) {
             className="btn-primary flex items-center justify-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 003.51 15"/></svg>
-            Filtreleri Değiştir
+            Sahaya dön
           </button>
         )}
         <p className="text-brand-muted text-xs">
-          İpucu: "Tüm Mutfaklar" seçerek daha fazla sonuç görebilirsin
+          İpucu: "Serbest Av" tüm kategorileri sahaya sürer
         </p>
       </div>
     </div>
@@ -67,7 +67,7 @@ export function NoFavorites() {
     <EmptyState
       emoji="💛"
       title="Henüz favorin yok"
-      description="Turnuva sonuçlarında beğendiğin restoranı favorilere ekleyebilirsin."
+      description="Yakaladığın restoranları favorilere ekleyebilirsin."
     />
   );
 }
@@ -76,8 +76,8 @@ export function NoHistory() {
   return (
     <EmptyState
       emoji="🏆"
-      title="Henüz turnuva oynamadın"
-      description="İlk turnuvanı oyna ve sonuçlarını burada gör!"
+      title="Henüz av yapmadın"
+      description="İlk avını yap, yakaladıklarını burada gör!"
     />
   );
 }

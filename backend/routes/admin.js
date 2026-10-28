@@ -16,6 +16,24 @@ const logger = require('../utils/logger');
 const router = express.Router();
 router.use(requireAdmin);
 
+// ─── Places sync (İstanbul batch) ────────────────────────────────────────────
+const sync = require('../services/sync');
+router.get('/sync/status', asyncHandler(async (_req, res) => {
+  res.json({ ...sync.status(), lastRun: await sync.lastRun() });
+}));
+router.post('/sync/run', asyncHandler(async (req, res) => {
+  const { districts, categories, tiers, maxCalls, dryRun } = req.body || {};
+  const overrides = {};
+  if (Array.isArray(districts)) overrides.districts = districts;
+  if (Array.isArray(categories)) overrides.categories = categories;
+  if (Array.isArray(tiers)) overrides.tiers = tiers.map(Number);
+  if (maxCalls) overrides.maxCalls = Math.min(parseInt(maxCalls) || 0, 20000);
+  if (dryRun) overrides.dryRun = true;
+  // Arka planda çalışır; durum /sync/status'tan izlenir
+  sync.runSync(overrides).catch(() => {});
+  res.json({ started: true, overrides });
+}));
+
 // Upload setup
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });

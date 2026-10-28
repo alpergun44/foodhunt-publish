@@ -1,12 +1,12 @@
 {
   "name": "FoodHunt",
   "short_name": "FoodHunt",
-  "description": "Ne yesem? sorusuna turnuva sistemiyle cevap bul!",
+  "description": "İstanbul için yemek yakalama rehberi — restoranları yarıştır, şampiyonu yakala.",
   "start_url": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#141417",
-  "theme_color": "#FF5A1F",
+  "background_color": "#F3EEE4",
+  "theme_color": "#171512",
   "orientation": "portrait-primary",
   "lang": "tr",
   "categories": ["food", "lifestyle", "entertainment"],
@@ -16,7 +16,7 @@
     { "src": "/icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Turnuva Başlat", "url": "/?start=true", "description": "Hemen bir yemek turnuvası başlat" },
+    { "name": "Avı Başlat", "url": "/?start=true", "description": "Hemen bir av başlat" },
     { "name": "Bana Öner", "url": "/?recommend=true", "description": "Rastgele bir restoran önerisi al" }
   ],
   "screenshots": [

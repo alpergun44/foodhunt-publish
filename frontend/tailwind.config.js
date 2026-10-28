@@ -5,9 +5,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        // ─── FoodHunt Design System v7 — Native iOS ───
-        // Tüm renkler CSS variable üzerinden — light + dark mod
-        // RGB ondalık format Tailwind'in `/<alpha-value>` syntax'ı için
+        // ─── FoodHunt Design System v9 — SAHA REHBERİ ───
+        // Kâğıt + mürekkep + orman (tint) + blaze (tint2). CSS değişkenleri main.css'te.
+        ink:    'rgb(var(--ink) / <alpha-value>)',
+        paper:  'rgb(var(--bg) / <alpha-value>)',
+        forest: 'rgb(var(--tint) / <alpha-value>)',
+        blaze:  'rgb(var(--tint2) / <alpha-value>)',
         brand: {
           // Surfaces
           dark:     'rgb(var(--bg) / <alpha-value>)',       // page bg (grouped)
@@ -24,7 +27,7 @@ export default {
           // Borders / separators
           line:     'rgb(var(--border) / <alpha-value>)',
 
-          // Accent — KOR (lav turuncusu)
+          // Accent — orman (tint) / blaze (tint2); legacy isimler korunur
           coral:        'rgb(var(--tint) / <alpha-value>)',
           'coral-light':'rgb(var(--tint2) / <alpha-value>)',
           'coral-dark': 'rgb(var(--tint) / <alpha-value>)',
@@ -44,9 +47,9 @@ export default {
         }
       },
       fontFamily: {
-        // KOR: Futura (Mac/iOS native) → Jost (web fallback) → sistem
-        sans:    ['Futura', 'Jost', 'Century Gothic', '-apple-system', 'system-ui', 'sans-serif'],
-        display: ['Futura', 'Jost', 'Century Gothic', '-apple-system', 'system-ui', 'sans-serif'],
+        // SAHA: Manrope gövde, Syne display
+        sans:    ['Manrope', '-apple-system', 'system-ui', 'sans-serif'],
+        display: ['Syne', 'Manrope', '-apple-system', 'system-ui', 'sans-serif'],
         mono:    ['ui-monospace', 'SF Mono', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       letterSpacing: {
@@ -63,6 +66,9 @@ export default {
         'soft': '0 1px 2px rgb(0 0 0 / 0.04)',
         'card': '0 1px 2px rgb(0 0 0 / 0.04)',
         'pop':  '0 4px 16px rgb(0 0 0 / 0.08)',
+        'hard': '4px 4px 0 rgb(var(--ink))',
+        'hard-sm': '2px 2px 0 rgb(var(--ink))',
+        'blaze': '4px 4px 0 rgb(var(--tint2))',
       },
       animation: {
         'fade-in':  'fadeIn 0.2s ease-out',
