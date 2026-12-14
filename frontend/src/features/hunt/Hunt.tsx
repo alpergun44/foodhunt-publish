@@ -12,6 +12,7 @@ import Swipe from './screens/Swipe'
 import Liked from './screens/Liked'
 import Bracket from './screens/Bracket'
 import Winner from './screens/Winner'
+import { bracketStartEvent, bracketEndEvent, likedPickEvent, type BracketOrigin } from './gameEvents'
 
 type Screen = 'welcome' | 'ground' | 'swipe' | 'liked' | 'bracket' | 'winner'
 type Loc = { lat: number; lng: number; label: string | null }
@@ -43,6 +44,7 @@ export default function Hunt() {
   const [data, setData] = useState<Data>({ status: 'idle', places: [], meta: null, error: '' })
   const [swipeState, setSwipeState] = useState<SwipeState | null>(null)
   const [bracket, setBracket] = useState<BracketState | null>(null)
+  const [bracketOrigin, setBracketOrigin] = useState<BracketOrigin>('b16')
   const [winner, setWinner] = useState<HuntPlace | null>(null)
 
   const area = data.meta?.ilce ?? loc?.label ?? null
@@ -86,12 +88,14 @@ export default function Hunt() {
     setPicker(null)
   }
 
-  const startBracket = (places: HuntPlace[], wanted: 16 | 32, trackMode: string) => {
+  const startBracket = (places: HuntPlace[], wanted: 16 | 32, origin: BracketOrigin) => {
     const size = bracketSize(places.length, wanted)
     if (!size) return
     setBracket(createBracket(places, size))
+    setBracketOrigin(origin)
     setScreen('bracket')
-    api.trackEvent('game_start', { mode: trackMode, area, total_count: places.length })
+    const ev = bracketStartEvent(origin)
+    if (ev) api.trackEvent(ev, { mode: origin, area, total_count: places.length })
   }
 
   const onStart = () => {
@@ -130,7 +134,7 @@ export default function Hunt() {
     if (champ) {
       setWinner(champ)
       setScreen('winner')
-      api.trackEvent('game_complete', { mode: 'bracket', area, total_count: next.size, extra: { size: next.size, winner_place_id: champ.google_place_id ?? null } })
+      api.trackEvent(bracketEndEvent(bracketOrigin), { mode: bracketOrigin === 'liked' ? 'liked_bracket' : 'bracket', area, total_count: next.size, extra: { size: next.size, winner_place_id: champ.google_place_id ?? null } })
     }
   }
 
@@ -172,7 +176,7 @@ export default function Hunt() {
             onPick={p => {
               setWinner(p)
               setScreen('winner')
-              api.trackEvent('game_complete', { mode: 'liked_pick', area, total_count: swipeState.liked.length, extra: { liked_count: swipeState.liked.length, winner_place_id: p.google_place_id ?? null } })
+              api.trackEvent(likedPickEvent, { mode: 'liked_pick', area, total_count: swipeState.liked.length, extra: { liked_count: swipeState.liked.length, winner_place_id: p.google_place_id ?? null } })
             }}
             onAgain={toGround}
           />

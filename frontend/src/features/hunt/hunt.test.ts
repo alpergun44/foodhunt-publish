@@ -198,3 +198,19 @@ describe('trackEvent payload', () => {
     expect(body.liked_count).toBeUndefined()
   })
 })
+
+import { bracketStartEvent, bracketEndEvent, likedPickEvent } from './gameEvents'
+
+describe('oyun olayları: bir oyun bir kez sayılır', () => {
+  it('doğrudan turnuva kendi başlangıç ve bitişini sayar', () => {
+    expect(bracketStartEvent('b16')).toBe('game_start')
+    expect(bracketEndEvent('b32')).toBe('game_complete')
+  })
+  it('beğenilerle açılan turnuva kaydırma oyununun devamıdır', () => {
+    expect(bracketStartEvent('liked')).toBeNull()
+    expect(bracketEndEvent('liked')).toBe('winner_pick')
+  })
+  it('Beğendiklerin\'den seçim ikinci bir game_complete değildir', () => {
+    expect(likedPickEvent).toBe('winner_pick')
+  })
+})
