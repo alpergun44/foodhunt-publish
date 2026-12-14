@@ -130,15 +130,19 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
   }
 }
 
+const PAGE = 20;
+const TOP_UP_BELOW = 16;
+
 /**
- * 20'den fazla sonuç gerektiğinde: POPULARITY çağrısı, yetmezse DISTANCE çağrısı; google_place_id ile tekilleştirir.
+ * POPULARITY çağrısı; ikinci (ücretli) DISTANCE çağrısı yalnızca want > 20 VE ilk çağrı
+ * 16'dan az benzersiz mekan verdiyse (16'lı turnuva bile kurulamıyorsa). google_place_id ile tekilleştirir.
  * @param {number} want hedef benzersiz sonuç sayısı
  */
 async function searchNearbyMany(lat, lng, radius, want, opts = {}) {
   const byId = new Map();
   const add = (list) => { for (const r of list) if (r.google_place_id && !byId.has(r.google_place_id)) byId.set(r.google_place_id, r); };
   add(await searchNearby(lat, lng, radius, 20, { ...opts, rankPreference: 'POPULARITY' }));
-  if (byId.size < want) add(await searchNearby(lat, lng, radius, 20, { ...opts, rankPreference: 'DISTANCE' }));
+  if (want > PAGE && byId.size < TOP_UP_BELOW) add(await searchNearby(lat, lng, radius, PAGE, { ...opts, rankPreference: 'DISTANCE' }));
   return Array.from(byId.values());
 }
 

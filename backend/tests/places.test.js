@@ -104,15 +104,41 @@ describe('searchNearby / searchNearbyMany', () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body).rankPreference).toBe('POPULARITY');
   });
 
-  test('searchNearbyMany tops up with DISTANCE call and dedupes', async () => {
+  test('searchNearbyMany tops up with DISTANCE when want > 20 and POPULARITY gave < 16, and dedupes', async () => {
     const { places } = load({ GOOGLE_PLACES_API_KEY: 'test-key' });
     global.fetch = jest.fn()
       .mockResolvedValueOnce(okRes(['a', 'b']))
       .mockResolvedValueOnce(okRes(['b', 'c', 'd']));
-    const out = await places.searchNearbyMany(41.002, 29.002, 1000, 4);
+    const out = await places.searchNearbyMany(41.002, 29.002, 1000, 32);
     expect(out.map(r => r.google_place_id)).toEqual(['a', 'b', 'c', 'd']);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(JSON.parse(global.fetch.mock.calls[1][1].body).rankPreference).toBe('DISTANCE');
+  });
+
+  const ids = (n) => Array.from({ length: n }, (_, i) => `p${i}`);
+
+  test('searchNearbyMany: want 32 but POPULARITY gave 16 unique -> single paid call', async () => {
+    const { places } = load({ GOOGLE_PLACES_API_KEY: 'test-key' });
+    global.fetch = jest.fn().mockResolvedValue(okRes(ids(16)));
+    const out = await places.searchNearbyMany(41.003, 29.003, 1000, 32);
+    expect(out).toHaveLength(16);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('searchNearbyMany: want 32 and POPULARITY gave 15 -> DISTANCE top-up', async () => {
+    const { places } = load({ GOOGLE_PLACES_API_KEY: 'test-key' });
+    global.fetch = jest.fn().mockResolvedValueOnce(okRes(ids(15))).mockResolvedValueOnce(okRes(['x', 'y']));
+    const out = await places.searchNearbyMany(41.004, 29.004, 1000, 32);
+    expect(out).toHaveLength(17);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('searchNearbyMany: want <= 20 never tops up even with few results', async () => {
+    const { places } = load({ GOOGLE_PLACES_API_KEY: 'test-key' });
+    global.fetch = jest.fn().mockResolvedValue(okRes(['a', 'b']));
+    const out = await places.searchNearbyMany(41.005, 29.005, 1000, 16);
+    expect(out).toHaveLength(2);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
