@@ -1,5 +1,7 @@
 import type { HuntPlace } from '../types'
 import PlaceCard, { formatKm } from '../components/PlaceCard'
+import { bracketSize } from '../bracket'
+import { sizeLabel } from './Bracket'
 
 /** "6'sını", "4'ünü", "5'ini" … — sayının okunuşuna göre belirtme hâli + iyelik. */
 export function accusativeCount(n: number): string {
@@ -10,6 +12,14 @@ export function accusativeCount(n: number): string {
   const TENS = ['', 'unu', 'sini', 'unu', 'ını', 'sini', 'ını', 'ini', 'ini', 'ını']
   const suffix = ones ? ONES[ones] : tens ? TENS[tens] : n % 1000 === 0 ? 'ini' : 'ünü'
   return `${n}'${suffix}`
+}
+
+/** Turnuva CTA'sı: kaç mekan yarışacaksa onu söyler (bracketSize(n, 32) ile aynı). */
+export function tournamentCta(n: number): { size: number; label: string; sub: string | null } | null {
+  const size = bracketSize(n, 32)
+  if (!size) return null
+  if (size === n) return { size, label: `Bu ${accusativeCount(n)} turnuvaya sok`, sub: null }
+  return { size, label: `${sizeLabel(size)} turnuva başlat`, sub: `${n} beğeniden puanı en yüksek ${size} mekan yarışır` }
 }
 
 type Props = {
@@ -24,7 +34,7 @@ const HEIGHTS = [[190, 130, 160], [130, 190, 160]]
 
 export default function Liked({ liked, total, onTournament, onPick, onAgain }: Props) {
   const n = liked.length
-  const canTournament = n >= 4
+  const cta = tournamentCta(n)
   const cols: HuntPlace[][] = [[], []]
   liked.forEach((p, i) => cols[i % 2].push(p))
 
@@ -56,9 +66,12 @@ export default function Liked({ liked, total, onTournament, onPick, onAgain }: P
                 </button>
               ))}
               {c === 1 ? (
-                canTournament ? (
+                cta ? (
                   <button type="button" className="hunt-tile hunt-tile-cta" onClick={onTournament}>
-                    Bu {accusativeCount(n)}<br />turnuvaya sok
+                    <span>
+                      {cta.label}
+                      {cta.sub ? <span className="hunt-tile-cta-sub">{cta.sub}</span> : null}
+                    </span>
                   </button>
                 ) : (
                   <button type="button" className="hunt-tile hunt-tile-cta" onClick={onAgain}>

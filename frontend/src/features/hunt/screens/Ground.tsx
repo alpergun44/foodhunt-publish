@@ -13,6 +13,7 @@ type Props = {
   areaLabel: string
   radiusKm: number
   places: HuntRow[]
+  openCount: number
   errorText: string
   category: string
   mode: Mode
@@ -84,7 +85,7 @@ export default function Ground(p: Props) {
             {p.status === 'locating' ? <>Konum <span>alınıyor</span></>
               : p.status === 'loading' ? <>Mekanlar <span>aranıyor</span></>
               : p.status === 'error' ? <>Bir <span>sorun var</span></>
-              : <>{count} mekan <span>açık</span></>}
+              : <>{p.openCount} mekan <span>açık</span></>}
           </div>
           <div className="hunt-stack">
             {tones.slice(0, 3).map((t, i) => <div key={i} style={{ background: t }} />)}

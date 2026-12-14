@@ -3,7 +3,7 @@ import { api, OutOfAreaError, toHuntPlace } from '../../api'
 import { categoryVisual } from './categoryVisual'
 import { formatKm, formatRating, safeImageUrl } from './components/PlaceCard'
 import { directionsUrl, telUrl } from './screens/Winner'
-import { accusativeCount } from './screens/Liked'
+import { accusativeCount, tournamentCta } from './screens/Liked'
 import { sizeLabel } from './screens/Bracket'
 import { usableFix } from './Hunt'
 import { ANATOLIAN_DISTRICTS } from './components/DistrictPicker'
@@ -96,6 +96,14 @@ describe('display helpers', () => {
     expect(sizeLabel(8)).toBe("8'li")
     expect(sizeLabel(16)).toBe("16'lı")
     expect(sizeLabel(32)).toBe("32'li")
+  })
+
+  it('tournament CTA never promises more entrants than the bracket takes', () => {
+    expect(tournamentCta(8)).toEqual({ size: 8, label: "Bu 8'ini turnuvaya sok", sub: null })
+    expect(tournamentCta(4)).toEqual({ size: 4, label: "Bu 4'ünü turnuvaya sok", sub: null })
+    expect(tournamentCta(6)).toEqual({ size: 4, label: "4'lü turnuva başlat", sub: '6 beğeniden puanı en yüksek 4 mekan yarışır' })
+    expect(tournamentCta(20)).toEqual({ size: 16, label: "16'lı turnuva başlat", sub: '20 beğeniden puanı en yüksek 16 mekan yarışır' })
+    expect(tournamentCta(3)).toBeNull()
   })
 
   it('categoryVisual is deterministic and has a word', () => {

@@ -105,20 +105,22 @@ export default function Hunt() {
     }
   }
 
+  // Fonksiyonel güncelleme: hızlı art arda basışlar en güncel durumun üzerine yazılır.
   const onDecide = (d: SwipeDecision) => {
-    if (!swipeState || isDone(swipeState)) return
-    const next = swipe(swipeState, d)
-    setSwipeState(next)
-    if (isDone(next)) {
-      setScreen('liked')
-      api.trackEvent('game_complete', { mode: 'swipe', area, total_count: next.deck.length, liked_count: next.liked.length })
-    }
+    setSwipeState(s => (s && !isDone(s) ? swipe(s, d) : s))
   }
 
   const onSwipeBack = () => {
-    if (swipeState && swipeState.history.length > 0) setSwipeState(undo(swipeState))
+    if (swipeState && swipeState.history.length > 0) setSwipeState(s => (s ? undo(s) : s))
     else setScreen('ground')
   }
+
+  // Deste bittiğinde (yalnızca kaydırma ekranındayken bir kez) Beğendiklerin'e geç.
+  useEffect(() => {
+    if (screen !== 'swipe' || !swipeState || !isDone(swipeState)) return
+    setScreen('liked')
+    api.trackEvent('game_complete', { mode: 'swipe', area, total_count: swipeState.deck.length, liked_count: swipeState.liked.length })
+  }, [screen, swipeState]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onBracketPick = (id: string) => {
     if (!bracket) return
@@ -147,6 +149,7 @@ export default function Hunt() {
             areaLabel={area ?? ''}
             radiusKm={RADIUS_M / 1000}
             places={data.places}
+            openCount={data.meta?.open_count ?? data.places.length}
             errorText={data.error}
             category={category}
             mode={mode}

@@ -353,6 +353,7 @@ body:has(.hunt) { background: #0a0a0a; }
   line-height: 1.4;
   color: #cfcfcf;
 }
+.hunt-tile-cta-sub { display: block; margin-top: 6px; font-size: 11px; color: #9a9a9a; }
 .hunt-empty { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
 
 /* ─── 5 Turnuva ─────────────────────────────────────────────────────── */
