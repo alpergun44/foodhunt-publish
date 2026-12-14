@@ -47,12 +47,16 @@ class RateLimitError extends AppError {
 // Global error handler middleware
 function errorHandler(err, req, res, _next) {
   const logger = require('./logger');
+  // Ham konum yazılmaz; ayıklayıcı yoksa sorgu dizesinin tamamı atılır.
+  const safePath = typeof logger.redactUrl === 'function'
+    ? logger.redactUrl(req.originalUrl)
+    : String(req.originalUrl || '').split('?')[0];
 
   if (err.isOperational) {
     logger.warn('Operational error', {
       code: err.code,
       message: err.message,
-      path: req.originalUrl,
+      path: safePath,
       method: req.method,
     });
 
@@ -66,18 +70,18 @@ function errorHandler(err, req, res, _next) {
     });
   }
 
-  // Unexpected errors — send to Sentry if available
+  // Unexpected errors — send to Sentry if available (ham konum gönderilmez)
   try {
     const Sentry = require('@sentry/node');
     if (Sentry.isInitialized && Sentry.isInitialized()) {
-      Sentry.captureException(err, { extra: { path: req.originalUrl, method: req.method } });
+      Sentry.captureException(err, { extra: { path: safePath, method: req.method } });
     }
   } catch (_) { /* Sentry not installed or not initialized */ }
 
   logger.error('Unexpected error', {
     message: err.message,
     stack: err.stack,
-    path: req.originalUrl,
+    path: safePath,
     method: req.method,
   });
 
