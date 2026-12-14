@@ -82,7 +82,7 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
   const cacheKey = `${cellKey(lat, lng, 3)}|${radius}|${includedTypes.join(',')}|${opts.openNow ? 1 : 0}|${rankPreference}`;
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL) {
-    logger.debug('Places cache hit', { key: cacheKey });
+    logger.debug('Places cache hit', { radius, rankPreference });
     return cached.data;
   }
 
@@ -122,7 +122,7 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
     const places = data.places || [];
     const restaurants = places.map((p, i) => transformPlace(p, i));
     cache.set(cacheKey, { data: restaurants, ts: Date.now() });
-    logger.info('Google Places fetched', { count: restaurants.length, lat, lng, radius, types: includedTypes.length });
+    logger.info('Google Places fetched', { count: restaurants.length, cell: cellKey(lat, lng, 2), radius, types: includedTypes.length });
     return restaurants;
   } catch (err) {
     logger.error('Google Places fetch failed', { error: err.message });
