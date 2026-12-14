@@ -12,6 +12,7 @@ const { searchNearbyMany, rankScore, fetchPhoto } = require('../services/places'
 const { sideOf, isAnatolian } = require('../utils/side');
 const { getCategory, matchCategory } = require('../config/categories');
 const { distanceKm, snapRadius } = require('../utils/geo');
+const { openNowFresh } = require('../utils/hours');
 const budget = require('../services/budget');
 const { requireAdmin } = require('../middleware/auth');
 
@@ -77,8 +78,12 @@ router.get('/nearby', asyncHandler(async (req, res) => {
       openNow: true, // Av her zaman "şu an açık" ister
       clientId: budget.clientKey(req.ip),
     });
-    // Dürüst "açık": açık olduğu Google'ca doğrulanmayan (null) ya da kapalı satır gösterilmez.
-    googleResults = googleResults.filter(r => r.is_open === true);
+    // Dürüst "açık": durum istek anında çalışma saatlerinden hesaplanır (önbellek 6 saate kadar eski olabilir);
+    // açık olduğu doğrulanamayan ya da kapalı satır gösterilmez.
+    const now = new Date();
+    googleResults = googleResults
+      .map(({ opening_periods, ...r }) => ({ ...r, is_open: openNowFresh({ ...r, opening_periods }, now) }))
+      .filter(r => r.is_open === true);
   } catch (err) {
     // Non-fatal — seed verisine düş
     googleResults = [];
