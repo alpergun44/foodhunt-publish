@@ -348,6 +348,6 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-start();
+if (require.main === module) start();
 
 module.exports = app; // for testing

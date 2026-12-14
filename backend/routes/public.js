@@ -252,6 +252,24 @@ router.get('/inspiration', asyncHandler(async (_req, res) => {
 // Track event (analytics)
 const eventRateLimit = rateLimit(30, 60000); // 30 events/minute
 
+const COORD_KEY = /^(lat|lng|latitude|longitude|coords?)$/i;
+function stripCoords(v, depth = 0) {
+  if (Array.isArray(v)) return depth > 4 ? [] : v.map(x => stripCoords(x, depth + 1));
+  if (v && typeof v === 'object') {
+    if (depth > 4) return {};
+    const out = {};
+    for (const [k, val] of Object.entries(v)) if (!COORD_KEY.test(k)) out[k] = stripCoords(val, depth + 1);
+    return out;
+  }
+  return v;
+}
+function sanitizeExtra(extra) {
+  if (extra === undefined || extra === null) return safeStr(JSON.stringify(extra), 1000);
+  let val = extra;
+  if (typeof val === 'string') { try { val = JSON.parse(val); } catch (_) { return safeStr(val, 1000); } }
+  return safeStr(JSON.stringify(stripCoords(val)), 1000);
+}
+
 router.post('/events', eventRateLimit, checkTournamentLimit, asyncHandler(async (req, res) => {
   const {
     event_type, session_id, area, cuisine, game_type, duration_s,
@@ -273,7 +291,7 @@ router.post('/events', eventRateLimit, checkTournamentLimit, asyncHandler(async 
     meal_type: safeStr(meal_type, 30),
     mode: safeStr(mode, 20),
     total_count: num(total_count, 64),
-    extra: safeStr(typeof extra === 'string' ? extra : JSON.stringify(extra), 1000),
+    extra: sanitizeExtra(extra),
     user_id: req.user?.id || null,
     created_at: new Date().toISOString(),
   });
