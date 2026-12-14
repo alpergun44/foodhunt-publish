@@ -120,3 +120,29 @@ describe('nearby route: radius snap + per-client quota', () => {
     expect(googleFetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('nearby route: honest "açık" for Google rows', () => {
+  const row = (id, openNow) => ({ id, displayName: { text: id }, rating: 4.5, userRatingCount: 100, location: { latitude: 40.99, longitude: 29.03 },
+    ...(openNow === undefined ? {} : { currentOpeningHours: { openNow } }) });
+
+  test('drops Google rows whose open status is unknown (null) or closed', async () => {
+    await start({ GOOGLE_PLACES_API_KEY: 'test-key' });
+    const places = [row('o1', true), row('o2', true), row('o3', true), row('o4', true), row('o5', true), row('u1'), row('u2'), row('c1', false)];
+    const googleFetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ places }) });
+    global.fetch = (url, ...a) => (String(url).startsWith(base) ? realFetch(url, ...a) : googleFetch(url, ...a));
+    const body = await (await fetch(`${base}/nearby?lat=40.9876&lng=29.0258`)).json();
+    expect(body.meta.source).toBe('google');
+    expect(body.restaurants.map(r => r.google_place_id).sort()).toEqual(['o1', 'o2', 'o3', 'o4', 'o5']);
+    expect(body.restaurants.every(r => r.is_open === true)).toBe(true);
+    expect(body.meta.open_count).toBe(5);
+  });
+
+  test('fewer than 4 confirmed-open Google rows -> seed fallback', async () => {
+    await start({ GOOGLE_PLACES_API_KEY: 'test-key' });
+    const places = [row('o1', true), row('o2', true), row('u1'), row('u2'), row('u3'), row('u4')];
+    const googleFetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ places }) });
+    global.fetch = (url, ...a) => (String(url).startsWith(base) ? realFetch(url, ...a) : googleFetch(url, ...a));
+    const body = await (await fetch(`${base}/nearby?lat=40.9876&lng=29.0258`)).json();
+    expect(body.meta.source).toBe('seed');
+  });
+});

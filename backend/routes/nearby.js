@@ -74,9 +74,11 @@ router.get('/nearby', asyncHandler(async (req, res) => {
   try {
     googleResults = await searchNearbyMany(latNum, lngNum, radiusNum, limitNum, {
       includedTypes: cat && !cat.all ? cat.places : undefined,
-      openNow: Boolean(cat && cat.openNow),
+      openNow: true, // Av her zaman "şu an açık" ister
       clientId: budget.clientKey(req.ip),
     });
+    // Dürüst "açık": açık olduğu Google'ca doğrulanmayan (null) ya da kapalı satır gösterilmez.
+    googleResults = googleResults.filter(r => r.is_open === true);
   } catch (err) {
     // Non-fatal — seed verisine düş
     googleResults = [];

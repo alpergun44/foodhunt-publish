@@ -3,10 +3,10 @@ import { api, OutOfAreaError, toHuntPlace } from '../../api'
 import { categoryVisual } from './categoryVisual'
 import { formatKm, formatRating, safeImageUrl } from './components/PlaceCard'
 import { directionsUrl, telUrl } from './screens/Winner'
-import { accusativeCount, tournamentCta } from './screens/Liked'
+import { accusativeCount, tileSub, tournamentCta } from './screens/Liked'
 import { sizeLabel } from './screens/Bracket'
 import { usableFix } from './Hunt'
-import { sizeNote } from './screens/Ground'
+import { openTail, sizeNote } from './screens/Ground'
 import { ANATOLIAN_DISTRICTS } from './components/DistrictPicker'
 import type { HuntPlace } from './types'
 
@@ -115,6 +115,17 @@ describe('display helpers', () => {
     expect(sizeNote('b16', 40)).toBeNull()
     expect(sizeNote('b16', 3)).toBeNull()
     expect(sizeNote('swipe', 7)).toBeNull()
+  })
+
+  it('seed mode never claims "açık"', () => {
+    expect(sizeNote('b32', 30, 'seed')).toBe("30 mekan · 16'lı oynanır")
+    expect(sizeNote('b16', 10, 'seed')).toBe("10 mekan · 8'li oynanır")
+    expect(sizeNote('b32', 30, 'google')).toBe("30 açık mekan · 16'lı oynanır")
+    expect(openTail('seed')).toBeNull()
+    expect(openTail('google')).toBe('açık')
+    expect(tileSub(place({ source: 'seed', distance_km: 1.2 }))).toBe('1,2 km')
+    expect(tileSub(place({ source: 'seed', distance_km: null }))).toBe('')
+    expect(tileSub(place({ source: 'google', distance_km: 1.2 }))).toBe('1,2 km · açık')
   })
 
   it('categoryVisual is deterministic and has a word', () => {

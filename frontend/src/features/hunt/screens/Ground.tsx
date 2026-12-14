@@ -14,6 +14,7 @@ type Props = {
   radiusKm: number
   places: HuntRow[]
   openCount: number
+  source: 'google' | 'seed'
   errorText: string
   category: string
   mode: Mode
@@ -40,12 +41,18 @@ export function startLabel(mode: Mode, count: number): { text: string; ok: boole
   return size ? { text: `${sizeLabel(size)} turnuvayı başlat`, ok: true } : { text: 'Turnuva için en az 4 mekan gerek', ok: false }
 }
 
-/** Seçilen turnuva açık mekan sayısından büyükse: "30 açık mekan · 16'lı oynanır". */
-export function sizeNote(mode: Mode, open: number): string | null {
+/** Başlıktaki "açık" yalnızca Google açık olduğunu doğruladıysa; örnek (seed) veride yok. */
+export function openTail(source: 'google' | 'seed'): string | null {
+  return source === 'google' ? 'açık' : null
+}
+
+/** Seçilen turnuva mekan sayısından büyükse: "30 açık mekan · 16'lı oynanır" (seed: "30 mekan · …"). */
+export function sizeNote(mode: Mode, open: number, source: 'google' | 'seed' = 'google'): string | null {
   if (mode === 'swipe') return null
   const wanted = mode === 'b32' ? 32 : 16
   const size = bracketSize(open, wanted)
-  return size && size < wanted ? `${open} açık mekan · ${sizeLabel(size)} oynanır` : null
+  const what = source === 'google' ? 'açık mekan' : 'mekan'
+  return size && size < wanted ? `${open} ${what} · ${sizeLabel(size)} oynanır` : null
 }
 
 export default function Ground(p: Props) {
@@ -93,7 +100,7 @@ export default function Ground(p: Props) {
             {p.status === 'locating' ? <>Konum <span>alınıyor</span></>
               : p.status === 'loading' ? <>Mekanlar <span>aranıyor</span></>
               : p.status === 'error' ? <>Bir <span>sorun var</span></>
-              : <>{p.openCount} mekan <span>açık</span></>}
+              : openTail(p.source) ? <>{p.openCount} mekan <span>{openTail(p.source)}</span></> : <>{p.openCount} mekan</>}
           </div>
           <div className="hunt-stack">
             {tones.slice(0, 3).map((t, i) => <div key={i} style={{ background: t }} />)}
@@ -121,7 +128,7 @@ export default function Ground(p: Props) {
           ))}
         </div>
 
-        {p.status === 'ok' && sizeNote(p.mode, count) ? <div className="hunt-muted-sm hunt-size-note">{sizeNote(p.mode, count)}</div> : null}
+        {p.status === 'ok' && sizeNote(p.mode, count, p.source) ? <div className="hunt-muted-sm hunt-size-note">{sizeNote(p.mode, count, p.source)}</div> : null}
         <button type="button" className="hunt-btn hunt-btn-accent" disabled={busy || !start.ok || p.status !== 'ok'} onClick={p.onStart}>
           {busy ? 'Bekle…' : start.text}
         </button>

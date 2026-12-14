@@ -22,6 +22,11 @@ export function tournamentCta(n: number): { size: number; label: string; sub: st
   return { size, label: `${sizeLabel(size)} turnuva başlat`, sub: `${n} beğeniden puanı en yüksek ${size} mekan yarışır` }
 }
 
+/** Döşeme alt satırı: mesafe, ve yalnızca Google açık dediyse "açık". */
+export function tileSub(p: HuntPlace): string {
+  return [formatKm(p.distance_km), p.source === 'google' ? 'açık' : ''].filter(Boolean).join(' · ')
+}
+
 type Props = {
   liked: HuntPlace[]
   total: number
@@ -60,7 +65,7 @@ export default function Liked({ liked, total, onTournament, onPick, onAgain }: P
                   <PlaceCard place={p} className="hunt-fill" wordSize={30}>
                     <div className="hunt-tile-info">
                       <div className="nm" style={{ fontSize: 16, letterSpacing: '-.4px' }}>{p.name}</div>
-                      <div className="hunt-tile-sub">{[formatKm(p.distance_km), 'açık'].filter(Boolean).join(' · ')}</div>
+                      <div className="hunt-tile-sub">{tileSub(p)}</div>
                     </div>
                   </PlaceCard>
                 </button>

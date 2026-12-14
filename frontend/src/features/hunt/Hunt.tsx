@@ -150,6 +150,7 @@ export default function Hunt() {
             radiusKm={RADIUS_M / 1000}
             places={data.places}
             openCount={data.meta?.open_count ?? data.places.length}
+            source={data.meta?.source ?? 'seed'}
             errorText={data.error}
             category={category}
             mode={mode}
