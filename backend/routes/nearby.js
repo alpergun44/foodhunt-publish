@@ -242,6 +242,9 @@ router.post('/nearby/save', requireAdmin, asyncHandler(async (req, res) => {
  * GET /api/places/photo/:name — Places foto proxy (anahtar gizli, günlük kapak, cache yok)
  */
 router.get('/places/photo/:name(*)', asyncHandler(async (req, res) => {
+  // Önce doğrula: geçersiz isimler Google'a gitmez, bütçeyi de tüketmez.
+  if (!/^places\/[^/]+\/photos\/[^/]+$/.test(String(req.params.name))) return res.status(400).end();
+  if (!budget.takeClientPhoto(req.ip)) return res.status(429).end();
   if (!budget.take('photo')) return res.status(429).end();
   const w = parseInt(req.query.w) || 800;
   const out = await fetchPhoto(req.params.name, w);

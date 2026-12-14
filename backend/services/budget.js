@@ -5,7 +5,7 @@
  * Sayaçlar Europe/Istanbul gece yarısında sıfırlanır (UTC+3 sabit, yaz saati yok).
  * Sayaçlar bellektedir: süreç yeniden başlarsa sıfırlanır (kasıtlı, basit koruma).
  *
- * Env: PLACES_DAILY_MAX_CALLS (varsayılan 300), PLACES_DAILY_MAX_PHOTOS (varsayılan 3000)
+ * Env: PLACES_DAILY_MAX_CALLS (300), PLACES_DAILY_MAX_PHOTOS (3000), PLACES_DAILY_MAX_PHOTOS_PER_CLIENT (200)
  */
 const TR_OFFSET_MS = 3 * 3600e3;
 
@@ -20,6 +20,11 @@ const MAX = {
 };
 
 const used = { nearby: 0, photo: 0 };
+
+// İstemci başına günlük foto kotası (tek bir anonim istemci küresel bütçeyi tüketemesin).
+const MAX_PER_CLIENT = envInt('PLACES_DAILY_MAX_PHOTOS_PER_CLIENT', 200);
+const MAX_CLIENTS = 50000; // harita sınırı; gün dönümünde de sıfırlanır
+const perClient = new Map();
 let dayKey = '';
 
 function istanbulDay() {
@@ -32,6 +37,7 @@ function rollover() {
     dayKey = today;
     used.nearby = 0;
     used.photo = 0;
+    perClient.clear();
   }
 }
 
@@ -44,6 +50,17 @@ function take(kind) {
   return true;
 }
 
+/** İstemci başına günlük foto hakkı tüket. @param {string} clientId (ör. req.ip) @returns {boolean} */
+function takeClientPhoto(clientId) {
+  rollover();
+  const id = String(clientId || 'unknown');
+  const n = perClient.get(id) || 0;
+  if (n >= MAX_PER_CLIENT) return false;
+  if (n === 0 && perClient.size >= MAX_CLIENTS) return false; // bellek koruması
+  perClient.set(id, n + 1);
+  return true;
+}
+
 function status() {
   rollover();
   return {
@@ -52,4 +69,4 @@ function status() {
   };
 }
 
-module.exports = { take, status };
+module.exports = { take, takeClientPhoto, status };
