@@ -11,6 +11,8 @@ const { dbHelpers } = require('../models/db');
 const { searchNearby, fetchPhoto } = require('../services/places');
 const { getCategory, matchCategory } = require('../config/categories');
 const { distanceKm } = require('../utils/geo');
+const budget = require('../services/budget');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -183,7 +185,7 @@ router.get('/nearby/areas', asyncHandler(async (req, res) => {
  * Save a Google Places restaurant to the local database
  * (so it persists for tournament history, favorites, etc.)
  */
-router.get('/nearby/lookup/:google_place_id', asyncHandler(async (req, res) => {
+router.get('/nearby/lookup/:google_place_id', requireAdmin, asyncHandler(async (req, res) => {
   const gpid = safeStr(req.params.google_place_id, 200);
 
   // Check if already saved
@@ -194,7 +196,7 @@ router.get('/nearby/lookup/:google_place_id', asyncHandler(async (req, res) => {
   res.status(404).json({ error: 'Restaurant not in local DB. Use POST to save.' });
 }));
 
-router.post('/nearby/save', asyncHandler(async (req, res) => {
+router.post('/nearby/save', requireAdmin, asyncHandler(async (req, res) => {
   const data = req.body;
   if (!data.google_place_id) {
     throw new ValidationError('google_place_id gerekli', 'google_place_id');
@@ -237,14 +239,15 @@ router.post('/nearby/save', asyncHandler(async (req, res) => {
 }));
 
 /**
- * GET /api/places/photo/:name — Places foto proxy (anahtar gizli, 7 gün cache)
+ * GET /api/places/photo/:name — Places foto proxy (anahtar gizli, günlük kapak, cache yok)
  */
 router.get('/places/photo/:name(*)', asyncHandler(async (req, res) => {
+  if (!budget.take('photo')) return res.status(429).end();
   const w = parseInt(req.query.w) || 800;
   const out = await fetchPhoto(req.params.name, w);
   if (out.status !== 200) return res.status(out.status === 404 ? 404 : 502).end();
   res.set('Content-Type', out.contentType);
-  res.set('Cache-Control', 'public, max-age=604800, immutable');
+  res.set('Cache-Control', 'no-store');
   res.send(Buffer.from(out.body));
 }));
 

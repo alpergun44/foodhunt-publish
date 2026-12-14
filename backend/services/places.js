@@ -15,6 +15,7 @@
 const logger = require('../utils/logger');
 const { cellKey } = require('../utils/geo');
 const { classify } = require('../config/categories');
+const budget = require('./budget');
 
 const API_KEY = process.env.GOOGLE_PLACES_API_KEY || '';
 const NEARBY_URL = 'https://places.googleapis.com/v1/places:searchNearby';
@@ -49,6 +50,18 @@ function isConfigured() {
   return Boolean(API_KEY);
 }
 
+// Bayesian skor: az yorumlu yüksek puanlar, çok yorumlu iyi puanların önüne geçemez.
+const PRIOR_M = 50;  // önsel yorum ağırlığı
+const PRIOR_C = 4.0; // önsel ortalama puan
+
+/** (v/(v+m))*R + (m/(v+m))*C ; puan veya yorum sayısı 0 ise 0 */
+function rankScore(rating, count) {
+  const R = Number(rating);
+  const v = Number(count);
+  if (!(R > 0) || !(v > 0)) return 0;
+  return (v / (v + PRIOR_M)) * R + (PRIOR_M / (v + PRIOR_M)) * PRIOR_C;
+}
+
 /**
  * Nearby Search (New)
  * @param {number} lat
@@ -59,17 +72,24 @@ function isConfigured() {
  * @returns {Promise<Array>} FoodHunt şemasında restoranlar
  */
 async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {}) {
+  const rankPreference = opts.rankPreference === 'DISTANCE' ? 'DISTANCE' : 'POPULARITY';
   if (!API_KEY) {
     logger.warn('Google Places API key not configured — seed data only');
     return [];
   }
 
   const includedTypes = (opts.includedTypes && opts.includedTypes.length) ? opts.includedTypes.slice(0, 50) : DEFAULT_TYPES;
-  const cacheKey = `${cellKey(lat, lng, 3)}|${radius}|${includedTypes.join(',')}|${opts.openNow ? 1 : 0}`;
+  const cacheKey = `${cellKey(lat, lng, 3)}|${radius}|${includedTypes.join(',')}|${opts.openNow ? 1 : 0}|${rankPreference}`;
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL) {
     logger.debug('Places cache hit', { key: cacheKey });
     return cached.data;
+  }
+
+  // Önbellek isabeti bedava; gerçek Google çağrısı günlük kapağa tabi.
+  if (!budget.take('nearby')) {
+    logger.warn('Places nearby daily budget exhausted — skipping Google call');
+    return [];
   }
 
   const body = {
@@ -78,7 +98,7 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
     locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: Math.min(radius, 50000) } },
     languageCode: 'tr',
     regionCode: 'TR',
-    rankPreference: 'POPULARITY',
+    rankPreference,
   };
 
   try {
@@ -106,6 +126,18 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
   }
 }
 
+/**
+ * 20'den fazla sonuç gerektiğinde: POPULARITY çağrısı, yetmezse DISTANCE çağrısı; google_place_id ile tekilleştirir.
+ * @param {number} want hedef benzersiz sonuç sayısı
+ */
+async function searchNearbyMany(lat, lng, radius, want, opts = {}) {
+  const byId = new Map();
+  const add = (list) => { for (const r of list) if (r.google_place_id && !byId.has(r.google_place_id)) byId.set(r.google_place_id, r); };
+  add(await searchNearby(lat, lng, radius, 20, { ...opts, rankPreference: 'POPULARITY' }));
+  if (byId.size < want) add(await searchNearby(lat, lng, radius, 20, { ...opts, rankPreference: 'DISTANCE' }));
+  return Array.from(byId.values());
+}
+
 const PRICE_MAP = {
   PRICE_LEVEL_FREE: 1,
   PRICE_LEVEL_INEXPENSIVE: 1,
@@ -122,9 +154,11 @@ function transformPlace(place, index = 0) {
 
   let imageUrl = '';
   let photoRef = '';
+  let photoAttribution = '';
   if (place.photos?.length > 0) {
     photoRef = place.photos[0].name; // "places/XXX/photos/YYY"
     imageUrl = `/api/places/photo/${encodeURIComponent(photoRef)}`;
+    photoAttribution = place.photos[0].authorAttributions?.[0]?.displayName || '';
   }
 
   const tags = types
@@ -145,6 +179,8 @@ function transformPlace(place, index = 0) {
     calories_max: estimateCalories(cuisine, 'max'),
     image_url: imageUrl,
     photo_ref: photoRef,
+    photo_attribution: photoAttribution,
+    score: rankScore(place.rating, place.userRatingCount),
     description: '',
     address: place.formattedAddress || '',
     phone: place.internationalPhoneNumber || '',
@@ -280,4 +316,4 @@ function clearExpiredCache() {
 }
 setInterval(clearExpiredCache, 10 * 60 * 1000).unref();
 
-module.exports = { isConfigured, searchNearby, transformPlace, extractCuisine, extractArea, fetchPhoto, clearExpiredCache, DEFAULT_TYPES };
+module.exports = { isConfigured, rankScore, searchNearby, searchNearbyMany, transformPlace, extractCuisine, extractArea, fetchPhoto, clearExpiredCache, DEFAULT_TYPES };
