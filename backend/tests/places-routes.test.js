@@ -3,8 +3,11 @@
  */
 jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn(), requestMiddleware: (q, r, n) => n() }));
 
+// Seed fallback için bellek içi sahte DB (gerçek DB'ye dokunulmaz)
+jest.mock('../models/db', () => ({ dbHelpers: { find: async () => [], findOne: async () => null, insert: async () => null } }));
+
 const express = require('express');
-const ENV_KEYS = ['PLACES_DAILY_MAX_PHOTOS', 'PLACES_DAILY_MAX_PHOTOS_PER_CLIENT', 'GOOGLE_PLACES_API_KEY', 'ADMIN_TOKEN'];
+const ENV_KEYS = ['PLACES_DAILY_MAX_PHOTOS', 'PLACES_DAILY_MAX_PHOTOS_PER_CLIENT', 'PLACES_DAILY_MAX_NEARBY_PER_CLIENT', 'GOOGLE_PLACES_API_KEY', 'ADMIN_TOKEN'];
 const savedEnv = {};
 let server; let base; let budget;
 const realFetch = global.fetch;
@@ -82,5 +85,38 @@ describe('photo route', () => {
     const res = await fetch(`${base}/places/photo/${encodeURIComponent(name)}`);
     expect(res.status).toBe(400);
     expect(budget.status().photo.used).toBe(0);
+  });
+});
+
+describe('nearby route: radius snap + per-client quota', () => {
+  const mk = (id) => ({ id, displayName: { text: id }, rating: 4.5, userRatingCount: 100, location: { latitude: 40.99, longitude: 29.03 }, currentOpeningHours: { openNow: true } });
+  const okRes = (n) => ({ ok: true, json: async () => ({ places: Array.from({ length: n }, (_, i) => mk(`p${i}`)) }) });
+
+  test.each([[1400, 1000], [1600, 2000], [3000, 2000], [4000, 5000], [8000, 10000], [99999, 10000], [10, 1000]])(
+    'radius %i snaps to %i before the Google call', async (radius, want) => {
+      await start({ GOOGLE_PLACES_API_KEY: 'test-key' });
+      const googleFetch = jest.fn().mockResolvedValue(okRes(20));
+      global.fetch = (url, ...a) => (String(url).startsWith(base) ? realFetch(url, ...a) : googleFetch(url, ...a));
+      const res = await fetch(`${base}/nearby?lat=40.9876&lng=29.0258&radius=${radius}`);
+      expect(res.status).toBe(200);
+      const body = JSON.parse(googleFetch.mock.calls[0][1].body);
+      expect(body.locationRestriction.circle.radius).toBe(want);
+    });
+
+  test('over the per-client quota serves seed fallback (200), not an error', async () => {
+    await start({ GOOGLE_PLACES_API_KEY: 'test-key', PLACES_DAILY_MAX_NEARBY_PER_CLIENT: '1' });
+    const googleFetch = jest.fn().mockResolvedValue(okRes(20));
+    global.fetch = (url, ...a) => (String(url).startsWith(base) ? realFetch(url, ...a) : googleFetch(url, ...a));
+    const a = await (await fetch(`${base}/nearby?lat=40.9876&lng=29.0258`)).json();
+    expect(a.meta.source).toBe('google');
+    expect(googleFetch).toHaveBeenCalledTimes(1);
+    // Önbellek isabeti: kota harcanmaz, yine google
+    const b = await (await fetch(`${base}/nearby?lat=40.9876&lng=29.0258`)).json();
+    expect(b.meta.source).toBe('google');
+    // Yeni hücre: kota dolu → seed
+    const res = await fetch(`${base}/nearby?lat=40.9950&lng=29.1000`);
+    expect(res.status).toBe(200);
+    expect((await res.json()).meta.source).toBe('seed');
+    expect(googleFetch).toHaveBeenCalledTimes(1);
   });
 });

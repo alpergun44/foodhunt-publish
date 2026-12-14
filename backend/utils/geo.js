@@ -37,4 +37,12 @@ function gridPoints(centerLat, centerLng, coverKm, stepKm) {
   return pts;
 }
 
-module.exports = { distanceKm, cellKey, gridPoints };
+const RADIUS_STEPS = [1000, 2000, 5000, 10000];
+/** Yarıçapı (m) en yakın basamağa oturt — önbellek hücreleri paylaşılsın, Google'a keyfî yarıçap gitmesin. */
+function snapRadius(m) {
+  const n = Number(m);
+  if (!Number.isFinite(n)) return 2000;
+  return RADIUS_STEPS.reduce((best, s) => (Math.abs(s - n) < Math.abs(best - n) ? s : best), RADIUS_STEPS[0]);
+}
+
+module.exports = { distanceKm, cellKey, gridPoints, snapRadius, RADIUS_STEPS };

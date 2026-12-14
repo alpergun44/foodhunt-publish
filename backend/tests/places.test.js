@@ -2,7 +2,7 @@
  * Places service — score, budget guard, attribution
  */
 jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
-const ENV_KEYS = ['PLACES_DAILY_MAX_CALLS', 'PLACES_DAILY_MAX_PHOTOS', 'GOOGLE_PLACES_API_KEY'];
+const ENV_KEYS = ['PLACES_DAILY_MAX_CALLS', 'PLACES_DAILY_MAX_PHOTOS', 'PLACES_DAILY_MAX_NEARBY_PER_CLIENT', 'GOOGLE_PLACES_API_KEY'];
 const savedEnv = {};
 beforeAll(() => { for (const k of ENV_KEYS) savedEnv[k] = process.env[k]; });
 afterEach(() => {
@@ -113,5 +113,51 @@ describe('searchNearby / searchNearbyMany', () => {
     expect(out.map(r => r.google_place_id)).toEqual(['a', 'b', 'c', 'd']);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(JSON.parse(global.fetch.mock.calls[1][1].body).rankPreference).toBe('DISTANCE');
+  });
+});
+
+describe('per-client nearby quota', () => {
+  test('takeClientNearby caps per client, default 30', () => {
+    delete process.env.PLACES_DAILY_MAX_NEARBY_PER_CLIENT;
+    const { budget } = load();
+    for (let i = 0; i < 30; i++) expect(budget.takeClientNearby('1.2.3.4')).toBe(true);
+    expect(budget.takeClientNearby('1.2.3.4')).toBe(false);
+    expect(budget.takeClientNearby('5.6.7.8')).toBe(true);
+  });
+
+  test('nearby and photo per-client counters are independent', () => {
+    const { budget } = load({ PLACES_DAILY_MAX_NEARBY_PER_CLIENT: '1' });
+    expect(budget.takeClientNearby('c')).toBe(true);
+    expect(budget.takeClientNearby('c')).toBe(false);
+    expect(budget.takeClientPhoto('c')).toBe(true);
+  });
+
+  test('clientKey: IPv4 as is, IPv4-mapped unwrapped, IPv6 by /64', () => {
+    const { budget } = load();
+    expect(budget.clientKey('1.2.3.4')).toBe('1.2.3.4');
+    expect(budget.clientKey('::ffff:1.2.3.4')).toBe('1.2.3.4');
+    expect(budget.clientKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(budget.clientKey('2001:db8:1:2:ffff:1:2:3')).toBe('2001:db8:1:2::/64');
+    expect(budget.clientKey('2001:DB8:0001:0002::9')).toBe('2001:db8:1:2::/64');
+    expect(budget.clientKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(budget.clientKey(undefined)).toBe('unknown');
+  });
+
+  const mk = (id) => ({ id, displayName: { text: id }, rating: 4.5, userRatingCount: 100, location: { latitude: 41, longitude: 29 } });
+  const okRes = (ids) => ({ ok: true, json: async () => ({ places: ids.map(mk) }) });
+
+  test('searchNearby: over client quota returns [] without calling Google; cache hits are free', async () => {
+    const { places, budget } = load({ PLACES_DAILY_MAX_NEARBY_PER_CLIENT: '1', GOOGLE_PLACES_API_KEY: 'test-key' });
+    global.fetch = jest.fn().mockResolvedValue(okRes(['a']));
+    expect(await places.searchNearby(41.101, 29.101, 1000, 20, { clientId: 'c1' })).toHaveLength(1);
+    // aynı hücre: önbellek isabeti, kota harcanmaz
+    expect(await places.searchNearby(41.101, 29.101, 1000, 20, { clientId: 'c1' })).toHaveLength(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    // yeni hücre: gerçek çağrı gerekir, kota dolu → []
+    expect(await places.searchNearby(41.201, 29.201, 1000, 20, { clientId: 'c1' })).toEqual([]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(budget.status().nearby.used).toBe(1);
+    // başka istemci etkilenmez
+    expect(await places.searchNearby(41.201, 29.201, 1000, 20, { clientId: 'c2' })).toHaveLength(1);
   });
 });

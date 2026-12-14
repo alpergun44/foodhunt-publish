@@ -68,7 +68,7 @@ function rankScore(rating, count) {
  * @param {number} lng
  * @param {number} radius  metre (maks 50000)
  * @param {number} maxResults  1..20
- * @param {object} opts { includedTypes?: string[], openNow?: boolean, raw?: boolean }
+ * @param {object} opts { includedTypes?: string[], openNow?: boolean, raw?: boolean, clientId?: string }
  * @returns {Promise<Array>} FoodHunt şemasında restoranlar
  */
 async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {}) {
@@ -86,7 +86,11 @@ async function searchNearby(lat, lng, radius = 2000, maxResults = 20, opts = {})
     return cached.data;
   }
 
-  // Önbellek isabeti bedava; gerçek Google çağrısı günlük kapağa tabi.
+  // Önbellek isabeti bedava; gerçek Google çağrısı istemci kotasına ve günlük kapağa tabi.
+  if (opts.clientId !== undefined && !budget.takeClientNearby(opts.clientId)) {
+    logger.warn('Places nearby per-client quota exhausted — skipping Google call');
+    return [];
+  }
   if (!budget.take('nearby')) {
     logger.warn('Places nearby daily budget exhausted — skipping Google call');
     return [];

@@ -11,7 +11,7 @@ const { dbHelpers } = require('../models/db');
 const { searchNearbyMany, rankScore, fetchPhoto } = require('../services/places');
 const { sideOf, isAnatolian } = require('../utils/side');
 const { getCategory, matchCategory } = require('../config/categories');
-const { distanceKm } = require('../utils/geo');
+const { distanceKm, snapRadius } = require('../utils/geo');
 const budget = require('../services/budget');
 const { requireAdmin } = require('../middleware/auth');
 
@@ -66,7 +66,7 @@ router.get('/nearby', asyncHandler(async (req, res) => {
   }
   const { ilce } = sideOf(latNum, lngNum);
 
-  const radiusNum = Math.min(parseInt(radius) || 2000, 10000); // Max 10km
+  const radiusNum = snapRadius(parseInt(radius) || 2000); // 1/2/5/10 km basamakları
   const limitNum = Math.min(parseInt(limit) || 16, 32);
 
   // 1. Google Places (anlık) — bütçe/anahtar yoksa [] döner
@@ -75,6 +75,7 @@ router.get('/nearby', asyncHandler(async (req, res) => {
     googleResults = await searchNearbyMany(latNum, lngNum, radiusNum, limitNum, {
       includedTypes: cat && !cat.all ? cat.places : undefined,
       openNow: Boolean(cat && cat.openNow),
+      clientId: budget.clientKey(req.ip),
     });
   } catch (err) {
     // Non-fatal — seed verisine düş
@@ -254,7 +255,7 @@ router.post('/nearby/save', requireAdmin, asyncHandler(async (req, res) => {
 router.get('/places/photo/:name(*)', asyncHandler(async (req, res) => {
   // Önce doğrula: geçersiz isimler Google'a gitmez, bütçeyi de tüketmez.
   if (!/^places\/[^/]+\/photos\/[^/]+$/.test(String(req.params.name))) return res.status(400).end();
-  if (!budget.takeClientPhoto(req.ip)) return res.status(429).end();
+  if (!budget.takeClientPhoto(budget.clientKey(req.ip))) return res.status(429).end();
   if (!budget.take('photo')) return res.status(429).end();
   const w = parseInt(req.query.w) || 800;
   const out = await fetchPhoto(req.params.name, w);
