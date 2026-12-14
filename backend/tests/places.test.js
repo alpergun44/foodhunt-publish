@@ -45,6 +45,15 @@ describe('transformPlace', () => {
     expect(r.score).toBeGreaterThan(4);
     expect(r.image_url).toBe(`/api/places/photo/${encodeURIComponent('places/x/photos/y')}`);
   });
+  test('id is stable and unique: g:<place_id>', () => {
+    const { places } = load();
+    const a = places.transformPlace({ id: 'ChIJa', displayName: { text: 'A' } }, 0);
+    const b = places.transformPlace({ id: 'ChIJb', displayName: { text: 'B' } }, 0);
+    expect(a.id).toBe('g:ChIJa');
+    expect(b.id).toBe('g:ChIJb');
+    expect(places.transformPlace({ id: 'ChIJa', displayName: { text: 'A' } }, 7).id).toBe('g:ChIJa');
+    expect(a.google_place_id).toBe('ChIJa');
+  });
   test('empty attribution when no photo', () => {
     const { places } = load();
     expect(places.transformPlace({ id: 'z', displayName: { text: 'B' } }).photo_attribution).toBe('');

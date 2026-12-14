@@ -175,7 +175,8 @@ function transformPlace(place, index = 0) {
     .map(t => t.replace(/_/g, ' '));
 
   const doc = {
-    id: Date.now() + index,
+    // Kararlı ve benzersiz: aynı mekan her istekte aynı id; Date.now()+index çakışmaz.
+    id: place.id ? `g:${place.id}` : `g:anon-${Date.now()}-${index}`,
     google_place_id: place.id,
     name: place.displayName?.text || 'Bilinmeyen Restoran',
     cuisine,

@@ -55,6 +55,12 @@ describe('getHunt', () => {
     expect(err.message).toBe('Şimdilik yalnızca İstanbul Anadolu yakasındayız.')
   })
 
+  it('toHuntPlace keeps string Google ids (g:<place_id>)', () => {
+    const p = toHuntPlace({ id: 'g:ChIJa', google_place_id: 'ChIJa', name: 'A' }, 'google')
+    expect(p.id).toBe('g:ChIJa')
+    expect(p.google_place_id).toBe('ChIJa')
+  })
+
   it('toHuntPlace tolerates junk', () => {
     const p = toHuntPlace({ id: 5, name: 'X', lat: 'a', rating: undefined }, 'google')
     expect(p).toMatchObject({ id: '5', lat: null, rating: 0, rating_count: 0, cuisine: '', source: 'google', verified: false })
