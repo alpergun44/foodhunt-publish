@@ -1,7 +1,8 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { HuntPlace } from '../types'
 import { categoryVisual } from '../categoryVisual'
 import Attribution from './Attribution'
+import { isProxyPhoto, loadPhoto } from '../photoCache'
 
 /** "1,2 km", "900 m", "13 km"; mesafe yoksa (seed) boş. */
 export function formatKm(km: number | null): string {
@@ -35,10 +36,31 @@ type Props = {
   children?: ReactNode
 }
 
+/**
+ * Proxy fotoğrafları oturum önbelleğinden (object URL) gelir — aynı foto bir kez çekilir.
+ * Diğer görseller doğrudan <img src>. Hata/429'da null → kategori görseli.
+ */
+function usePhoto(src: string): [string | null, () => void] {
+  const proxied = Boolean(src) && isProxyPhoto(src)
+  const [state, setState] = useState<{ src: string; url: string | null; failed: boolean }>({ src: '', url: null, failed: false })
+  useEffect(() => {
+    if (!proxied) return
+    let alive = true
+    loadPhoto(src).then(
+      url => { if (alive) setState({ src, url, failed: false }) },
+      () => { if (alive) setState({ src, url: null, failed: true }) },
+    )
+    return () => { alive = false }
+  }, [src, proxied])
+  const fail = () => setState({ src, url: null, failed: true })
+  if (!src || (state.src === src && state.failed)) return [null, fail]
+  if (!proxied) return [src, fail]
+  return [state.src === src ? state.url : null, fail]
+}
+
 export default function PlaceCard({ place, className = '', style, eager, wordSize = 64, children }: Props) {
-  const src = safeImageUrl(place.image_url)
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const showPhoto = Boolean(src) && failedSrc !== src
+  const [photo, onPhotoError] = usePhoto(safeImageUrl(place.image_url))
+  const showPhoto = photo !== null
   const visual = categoryVisual(place.cuisine)
 
   return (
@@ -46,11 +68,11 @@ export default function PlaceCard({ place, className = '', style, eager, wordSiz
       {showPhoto ? (
         <img
           className="hunt-card-img"
-          src={src}
+          src={photo}
           alt=""
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onError={() => setFailedSrc(src)}
+          onError={onPhotoError}
         />
       ) : (
         <div className="hunt-card-visual" style={{ background: visual.background }} aria-hidden="true">
