@@ -2,6 +2,8 @@
 // Works with both Vite dev proxy (/api) and production backend.
 // Supports: public API, user auth (JWT), admin auth (legacy token), analytics.
 
+import type { HuntPlace } from './features/hunt/types';
+
 const BASE = '/api';
 
 // ─── Safe Storage Helper (incognito/private mode safe) ──────────────────────
@@ -214,6 +216,47 @@ export interface NearbyArea {
   distance: number | null;
 }
 
+// ─── Av (hunt) ──────────────────────────────────────────────────────────────
+export type HuntRow = HuntPlace & { verified: boolean };
+
+export interface HuntResult {
+  restaurants: HuntRow[];
+  meta: { source: 'google' | 'seed'; ilce: string | null; open_count: number; budget_exhausted: boolean };
+}
+
+export class OutOfAreaError extends Error {
+  readonly code = 'OUT_OF_AREA';
+  constructor(message: string) {
+    super(message || 'Şimdilik yalnızca İstanbul Anadolu yakasındayız.');
+    this.name = 'OutOfAreaError';
+  }
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export function toHuntPlace(r: Record<string, unknown>, source: 'google' | 'seed'): HuntRow {
+  return {
+    id: String(r.id),
+    name: str(r.name),
+    cuisine: str(r.cuisine),
+    rating: num(r.rating),
+    rating_count: num(r.rating_count),
+    score: num(r.score),
+    distance_km: numOrNull(r.distance_km),
+    image_url: str(r.image_url),
+    photo_attribution: str(r.photo_attribution),
+    phone: str(r.phone),
+    address: str(r.address),
+    lat: numOrNull(r.lat),
+    lng: numOrNull(r.lng),
+    google_place_id: str(r.google_place_id) || undefined,
+    source,
+    verified: source === 'seed' && r.verified === true,
+  };
+}
+
 // ─── Safe Fetch Helper ──────────────────────────────────────────────────────
 async function safeFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -302,12 +345,35 @@ export const api = {
     return safeFetch(`${BASE}/nearby/areas?${p}`);
   },
 
-  saveNearbyRestaurant: (data: Partial<Restaurant>): Promise<Restaurant> =>
-    safeFetch(`${BASE}/nearby/save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    }),
+  // Av: Anadolu yakası kapılı /api/nearby → HuntPlace. 422 OUT_OF_AREA → OutOfAreaError.
+  getHunt: async (lat: number, lng: number, opts: { radius?: number; limit?: number; category?: string } = {}): Promise<HuntResult> => {
+    const p = new URLSearchParams({
+      lat: String(lat),
+      lng: String(lng),
+      radius: String(opts.radius ?? 2000),
+      limit: String(opts.limit ?? 32),
+    });
+    if (opts.category && opts.category !== 'hepsi') p.set('category', opts.category);
+    const res = await fetch(`${BASE}/nearby?${p}`);
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 422 && data?.error === 'OUT_OF_AREA') throw new OutOfAreaError(String(data.message || ''));
+    if (!res.ok) {
+      const error = new Error(`HTTP ${res.status}`);
+      (error as any).status = res.status;
+      throw error;
+    }
+    const source: 'google' | 'seed' = data?.meta?.source === 'google' ? 'google' : 'seed';
+    const rows: unknown[] = Array.isArray(data?.restaurants) ? data.restaurants : [];
+    return {
+      restaurants: rows.map(r => toHuntPlace(r as Record<string, unknown>, source)),
+      meta: {
+        source,
+        ilce: typeof data?.meta?.ilce === 'string' ? data.meta.ilce : null,
+        open_count: Number(data?.meta?.open_count) || 0,
+        budget_exhausted: Boolean(data?.meta?.budget_exhausted),
+      },
+    };
+  },
 
   getRegions: (): Promise<PublicRegion[]> =>
     safeFetch(`${BASE}/regions`),
