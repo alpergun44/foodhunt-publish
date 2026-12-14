@@ -27,10 +27,46 @@ describe('bracket', () => {
     expect(m[1].id).toBe('16')
   })
 
-  it('second match is seed 2 vs seed 15', () => {
+  it('second match is seed 8 vs seed 9', () => {
     const s = pick(createBracket(places(16), 16), '1')
     const m = currentMatch(s)!
-    expect([m[0].id, m[1].id]).toEqual(['2', '15'])
+    expect([m[0].id, m[1].id]).toEqual(['8', '9'])
+  })
+
+  const firstRound = (n: number) => {
+    let s = createBracket(places(n), n)
+    const out: string[] = []
+    for (let i = 0; i < n / 2; i++) {
+      const m = currentMatch(s)!
+      out.push(`${m[0].id}v${m[1].id}`)
+      s = pick(s, m[0].id)
+    }
+    return out
+  }
+
+  it('uses standard seeded order so top seeds meet late', () => {
+    expect(firstRound(16)).toEqual(['1v16', '8v9', '5v12', '4v13', '3v14', '6v11', '7v10', '2v15'])
+    expect(firstRound(8)).toEqual(['1v8', '4v5', '3v6', '2v7'])
+    expect(firstRound(4)).toEqual(['1v4', '2v3'])
+    const r32 = firstRound(32)
+    expect(r32).toHaveLength(16)
+    expect(r32[0]).toBe('1v32')
+    expect(r32[15]).toBe('2v31')
+    expect(new Set(r32.flatMap(m => m.split('v'))).size).toBe(32)
+  })
+
+  it('favourites (higher seed always wins) meet 1v2 only in the final', () => {
+    for (const n of [4, 8, 16, 32]) {
+      let s = createBracket(places(n), n)
+      let last: string[] = []
+      while (!champion(s)) {
+        const m = currentMatch(s)!
+        last = [m[0].id, m[1].id]
+        const fav = Number(m[0].id) < Number(m[1].id) ? m[0] : m[1]
+        s = pick(s, fav.id)
+      }
+      expect(last.sort()).toEqual(['1', '2'])
+    }
   })
 
   it('plays through 15 picks of first card to the top seed, with round labels', () => {

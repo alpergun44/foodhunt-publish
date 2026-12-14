@@ -21,12 +21,25 @@ export function bracketSize(count: number, wanted: 16 | 32): BracketSize {
   return 0
 }
 
+/**
+ * Standart seri başı sırası: her eşleşmenin üst seri başı (1 tabanlı).
+ * 16 için 1,8,5,4,3,6,7,2 → 1v16, 8v9, 5v12, 4v13, 3v14, 6v11, 7v10, 2v15 — 1 ile 2 ancak finalde.
+ */
+function topSeeds(matches: number): number[] {
+  let t = [1]
+  while (t.length < matches) {
+    const k = t.length
+    t = t.flatMap((s, i) => (i % 2 === 0 ? [s, 2 * k + 1 - s] : [2 * k + 1 - s, s]))
+  }
+  return t
+}
+
 export function createBracket(places: HuntPlace[], size: number): BracketState {
   if (![4, 8, 16, 32].includes(size)) throw new Error(`Invalid bracket size: ${size}`)
   if (places.length < size) throw new Error(`Need ${size} places, got ${places.length}`)
   const seeds = [...places].sort((a, b) => b.score - a.score).slice(0, size)
   const round: HuntPlace[] = []
-  for (let i = 0; i < size / 2; i++) round.push(seeds[i], seeds[size - 1 - i])
+  for (const s of topSeeds(size / 2)) round.push(seeds[s - 1], seeds[size - s])
   return { size, round, match: 0, winners: [], champion: null }
 }
 
