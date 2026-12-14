@@ -119,7 +119,7 @@ export default function Hunt() {
   useEffect(() => {
     if (screen !== 'swipe' || !swipeState || !isDone(swipeState)) return
     setScreen('liked')
-    api.trackEvent('game_complete', { mode: 'swipe', area, total_count: swipeState.deck.length, liked_count: swipeState.liked.length })
+    api.trackEvent('game_complete', { mode: 'swipe', area, total_count: swipeState.deck.length, extra: { liked_count: swipeState.liked.length } })
   }, [screen, swipeState]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onBracketPick = (id: string) => {
@@ -130,7 +130,7 @@ export default function Hunt() {
     if (champ) {
       setWinner(champ)
       setScreen('winner')
-      api.trackEvent('game_complete', { mode: 'bracket', area, size: next.size, winner_place_id: champ.google_place_id ?? null })
+      api.trackEvent('game_complete', { mode: 'bracket', area, total_count: next.size, extra: { size: next.size, winner_place_id: champ.google_place_id ?? null } })
     }
   }
 
@@ -169,7 +169,11 @@ export default function Hunt() {
             liked={swipeState.liked}
             total={swipeState.deck.length}
             onTournament={() => startBracket(swipeState.liked, 32, 'liked')}
-            onPick={p => { setWinner(p); setScreen('winner') }}
+            onPick={p => {
+              setWinner(p)
+              setScreen('winner')
+              api.trackEvent('game_complete', { mode: 'liked_pick', area, total_count: swipeState.liked.length, extra: { liked_count: swipeState.liked.length, winner_place_id: p.google_place_id ?? null } })
+            }}
             onAgain={toGround}
           />
         )}

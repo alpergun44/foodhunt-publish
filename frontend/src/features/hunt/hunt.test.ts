@@ -176,3 +176,19 @@ describe('location', () => {
     expect(ANATOLIAN_DISTRICTS[0]).toEqual({ name: 'Kadıköy', lat: 40.987, lng: 29.036 })
   })
 })
+
+describe('trackEvent payload', () => {
+  it('puts custom fields inside extra, keeps known fields top-level, never sends coordinates', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}'))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.trackEvent('game_complete', {
+      mode: 'swipe', area: 'Kadıköy', total_count: 20, liked_count: 6, size: 16, winner_place_id: 'g1',
+      lat: 40.98, lng: 29.03, extra: { latitude: 1, note: 'x' },
+    })
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body).toMatchObject({ event_type: 'game_complete', mode: 'swipe', area: 'Kadıköy', total_count: 20 })
+    expect(body.extra).toEqual({ note: 'x', liked_count: 6, size: 16, winner_place_id: 'g1' })
+    expect(JSON.stringify(body)).not.toMatch(/lat|lng|40\.98|29\.03/i)
+    expect(body.liked_count).toBeUndefined()
+  })
+})

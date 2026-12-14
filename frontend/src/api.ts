@@ -258,6 +258,37 @@ export function toHuntPlace(r: Record<string, unknown>, source: 'google' | 'seed
   };
 }
 
+// ─── Analytics alanları ─────────────────────────────────────────────────────
+// POST /api/events'in üst seviyede sakladığı alanlar (backend/routes/public.js ile aynı liste).
+const EVENT_TOP_FIELDS = new Set([
+  'area', 'cuisine', 'game_type', 'duration_s', 'winner_id', 'loser_id', 'round', 'match_index', 'meal_type', 'mode', 'total_count',
+]);
+const COORD_KEY = /^(lat|lng|lon|latitude|longitude|coords?)$/i;
+
+function stripCoordKeys(v: unknown, depth = 0): unknown {
+  if (Array.isArray(v)) return depth > 4 ? [] : v.map(x => stripCoordKeys(x, depth + 1));
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    if (depth > 4) return out;
+    for (const [k, val] of Object.entries(v)) if (!COORD_KEY.test(k)) out[k] = stripCoordKeys(val, depth + 1);
+    return out;
+  }
+  return v;
+}
+
+export function splitEventFields(fields: Record<string, unknown>): { top: Record<string, unknown>; extra: Record<string, unknown> } {
+  const clean = stripCoordKeys(fields) as Record<string, unknown>;
+  const top: Record<string, unknown> = {};
+  const given = clean.extra && typeof clean.extra === 'object' && !Array.isArray(clean.extra) ? clean.extra as Record<string, unknown> : {};
+  const extra: Record<string, unknown> = { ...given };
+  for (const [k, v] of Object.entries(clean)) {
+    if (k === 'extra') continue;
+    if (EVENT_TOP_FIELDS.has(k)) top[k] = v;
+    else extra[k] = v;
+  }
+  return { top, extra };
+}
+
 // ─── Safe Fetch Helper ──────────────────────────────────────────────────────
 async function safeFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -314,12 +345,16 @@ export const api = {
   getSocialStats: (): Promise<SocialStats> =>
     safeFetch(`${BASE}/stats/social`),
 
-  trackEvent: (event_type: string, extra?: Record<string, unknown>) => {
-    ga4(event_type, extra || {});
+  // Sunucunun tanıdığı alanlar üst seviyede; diğer her şey extra:{} içinde (yoksa sunucu atar).
+  // Koordinat anahtarları hiçbir yere gönderilmez.
+  trackEvent: (event_type: string, fields?: Record<string, unknown>) => {
+    const { top, extra } = splitEventFields(fields || {});
+    const params = Object.keys(extra).length ? { ...top, ...extra } : top;
+    ga4(event_type, params);
     return fetch(`${BASE}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event_type, session_id: getSessionId(), ...extra }),
+      body: JSON.stringify({ event_type, session_id: getSessionId(), ...top, ...(Object.keys(extra).length ? { extra } : {}) }),
     }).catch(() => {});
   },
 
