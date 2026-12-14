@@ -30,6 +30,25 @@ if (process.env.SENTRY_DSN) {
       environment: process.env.NODE_ENV || 'development',
       tracesSampleRate: 0.2,
       release: 'foodhunt-backend@2.3.0',
+      // KVKK: ham konum Sentry'ye gitmez (istek URL'si ve sorgu dizesindeki lat/lng ayıklanır)
+      beforeSend(event) {
+        const { redactUrl } = require('./utils/logger');
+        if (event.request) {
+          if (event.request.url) event.request.url = redactUrl(event.request.url);
+          if (typeof event.request.query_string === 'string') {
+            event.request.query_string = redactUrl('?' + event.request.query_string).replace(/^\?/, '');
+          } else if (event.request.query_string) {
+            delete event.request.query_string;
+          }
+        }
+        return event;
+      },
+      beforeBreadcrumb(crumb) {
+        if (crumb && crumb.data && crumb.data.url) {
+          crumb.data.url = require('./utils/logger').redactUrl(crumb.data.url);
+        }
+        return crumb;
+      },
     });
     console.log('Sentry initialized successfully');
   } catch (e) {
@@ -321,6 +340,7 @@ async function start() {
     await seedCards();
     await seedRestaurants();
     await seedRegions();
+    require('./services/sync').startScheduler().catch(e => logger.error('Sync scheduler', { error: e.message }));
     app.listen(PORT, () => {
       logger.info(`FoodHunt API v2.3 running`, { port: PORT, db_type: process.env.DB_TYPE || 'nedb' });
       console.log(`[FoodHunt] API running on http://localhost:${PORT}`);
@@ -347,6 +367,6 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-start();
+if (require.main === module) start();
 
 module.exports = app; // for testing

@@ -20,6 +20,31 @@ npm run dev
 # → http://localhost:5173
 ```
 
+## Av Sahaları & İstanbul Places Senkronizasyonu (v3)
+
+FoodHunt artık bir **yemek yakalama rehberi**: kullanıcı bir av sahası (kategori) seçer,
+etrafındaki restoranlar özellikleriyle (puan, yorum sayısı, fiyat, mesafe, açık/kapalı, imza ürünler)
+ikili eşleşir, kazanan "yakalanır".
+
+- Kategori tanımları tek yerde: `backend/config/categories.js` (`/api/categories` ile frontend'e gider)
+- `/api/catalog?category=kebap&lat=&lng=&radius=` ve `/api/nearby?...&category=` kategori filtresi alır
+- Foto proxy: `/api/places/photo/:name` (anahtar gizli, 7 gün cache)
+
+**Batch pipeline (İstanbul, 39 ilçe):**
+
+```bash
+cd backend
+node scripts/sync-istanbul.js --plan                  # sadece plan + maliyet tahmini (çağrı yok)
+node scripts/sync-istanbul.js --districts Kadıköy,Tuzla --max-calls 300
+```
+
+Otomatik koşu için `.env`: `PLACES_SYNC_ENABLED=true`, `PLACES_SYNC_INTERVAL_HOURS=168`,
+`PLACES_SYNC_MAX_CALLS=1500`. Bütçe kapağı dolunca koşu durur; bir sonraki koşu kaldığı ilçeden
+devam eder (round-robin). Admin: `GET /api/admin/sync/status`, `POST /api/admin/sync/run`.
+
+> Not: Nearby Search (Pro SKU) ~ $35 / 1000 çağrı. Tam İstanbul (tier 1+2) ≈ 5.800 çağrı ≈ $200.
+> Güncel fiyatı Google Cloud'dan doğrula; `PLACES_SYNC_MAX_CALLS` ile aylık bütçeyi kilitle.
+
 ## Admin Panel
 - URL: `http://localhost:5173/admin`
 - Şifre: `.env` dosyasındaki `ADMIN_PASSWORD` (güçlü bir değer set et — README'ye asla yazma)

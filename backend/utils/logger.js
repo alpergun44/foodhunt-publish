@@ -44,6 +44,19 @@ for (const level of Object.keys(LEVELS)) {
   };
 }
 
+// Ham konum loglanmaz: sorgudan koordinat anahtarları çıkarılır.
+const COORD_QUERY_KEY = /^(lat|lng|lon|latitude|longitude|coords?)$/i;
+/** "/api/nearby?lat=..&lng=..&radius=2000" → "/api/nearby?radius=2000" */
+logger.redactUrl = (originalUrl) => {
+  const s = String(originalUrl || '');
+  const q = s.indexOf('?');
+  if (q === -1) return s;
+  const params = new URLSearchParams(s.slice(q + 1));
+  for (const k of [...params.keys()]) if (COORD_QUERY_KEY.test(k)) params.delete(k);
+  const rest = params.toString();
+  return s.slice(0, q) + (rest ? `?${rest}` : '');
+};
+
 // Request logger middleware
 logger.requestMiddleware = (req, res, next) => {
   const start = Date.now();
@@ -51,7 +64,7 @@ logger.requestMiddleware = (req, res, next) => {
     const duration = Date.now() - start;
     const meta = {
       method: req.method,
-      url: req.originalUrl,
+      url: logger.redactUrl(req.originalUrl),
       status: res.statusCode,
       duration_ms: duration,
       ip: req.ip,

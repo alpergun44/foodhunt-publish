@@ -6,9 +6,15 @@
  */
 const express = require('express');
 const { asyncHandler, ValidationError } = require('../utils/errors');
-const { safeStr, shuffle } = require('../utils/validation');
+const { safeStr } = require('../utils/validation');
 const { dbHelpers } = require('../models/db');
-const { searchNearby } = require('../services/places');
+const { searchNearbyMany, rankScore, fetchPhoto } = require('../services/places');
+const { sideOf, isAnatolian } = require('../utils/side');
+const { getCategory, matchCategory } = require('../config/categories');
+const { distanceKm, snapRadius } = require('../utils/geo');
+const { openNowFresh } = require('../utils/hours');
+const budget = require('../services/budget');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -32,15 +38,18 @@ function nextNearbyId() {
 }
 
 /**
- * GET /api/nearby?lat=&lng=&radius=2000&limit=16&cuisine=&meal_type=&merge=true
+ * GET /api/nearby?lat=&lng=&radius=2000&limit=16&cuisine=&meal_type=&category=
  *
- * Returns restaurants near the user's location.
- * If Google Places API key is configured, fetches from Google.
- * Always merges with local seed data matching the area.
- * If no API key, falls back to seed data only.
+ * Av için yakındaki restoranlar (yalnızca Anadolu yakası).
+ * Google ≥ 4 sonuç verirse yalnızca Google; aksi halde (anahtar yok / bütçe bitti)
+ * tespit edilen ilçenin seed kayıtları. Skora göre azalan, karıştırılmaz.
  */
+const MIN_GOOGLE = 4;
+const SEED_REVIEW_COUNT = 50;
+
 router.get('/nearby', asyncHandler(async (req, res) => {
-  const { lat, lng, radius = 2000, limit = 16, cuisine, meal_type, merge = 'true' } = req.query;
+  const { lat, lng, radius = 2000, limit = 16, cuisine, meal_type, category } = req.query;
+  const cat = getCategory(category);
 
   // Validate coordinates
   const latNum = parseFloat(lat);
@@ -52,25 +61,44 @@ router.get('/nearby', asyncHandler(async (req, res) => {
     throw new ValidationError('Geçersiz koordinatlar', 'coordinates');
   }
 
-  const radiusNum = Math.min(parseInt(radius) || 2000, 5000); // Max 5km
+  // Anadolu yakası kapısı
+  if (!isAnatolian(latNum, lngNum)) {
+    return res.status(422).json({ error: 'OUT_OF_AREA', message: 'Şimdilik yalnızca İstanbul Anadolu yakasındayız.' });
+  }
+  const { ilce } = sideOf(latNum, lngNum);
+
+  const radiusNum = snapRadius(parseInt(radius) || 2000); // 1/2/5/10 km basamakları
   const limitNum = Math.min(parseInt(limit) || 16, 32);
 
-  // 1. Fetch from Google Places API
+  // 1. Google Places (anlık) — bütçe/anahtar yoksa [] döner
   let googleResults = [];
   try {
-    googleResults = await searchNearby(latNum, lngNum, radiusNum, 20);
+    googleResults = await searchNearbyMany(latNum, lngNum, radiusNum, limitNum, {
+      includedTypes: cat && !cat.all ? cat.places : undefined,
+      openNow: true, // Av her zaman "şu an açık" ister
+      clientId: budget.clientKey(req.ip),
+    });
+    // Dürüst "açık": durum istek anında çalışma saatlerinden hesaplanır (önbellek 6 saate kadar eski olabilir);
+    // açık olduğu doğrulanamayan ya da kapalı satır gösterilmez.
+    const now = new Date();
+    googleResults = googleResults
+      .map(({ opening_periods, ...r }) => ({ ...r, is_open: openNowFresh({ ...r, opening_periods }, now) }))
+      .filter(r => r.is_open === true);
   } catch (err) {
-    // Non-fatal — continue with seed data
+    // Non-fatal — seed verisine düş
+    googleResults = [];
   }
 
-  // 2. Find matching seed data by detected area
-  let seedResults = [];
-  if (merge === 'true' || googleResults.length === 0) {
-    const area = detectArea(latNum, lngNum);
+  let combined;
+  let source;
+  if (googleResults.length >= MIN_GOOGLE) {
+    // Seed görselleri stok foto — Google sonuçlarına karıştırılmaz
+    combined = googleResults;
+    source = 'google';
+  } else {
+    source = 'seed';
     const q = { is_active: 1 };
-    if (area) q.area = area;
     if (cuisine) q.cuisine = safeStr(cuisine, 100);
-    // Add meal_type filter if provided
     if (meal_type && meal_type !== 'all' && MEAL_TYPE_FILTERS[meal_type]) {
       const mf = MEAL_TYPE_FILTERS[meal_type];
       q.$or = [
@@ -78,13 +106,25 @@ router.get('/nearby', asyncHandler(async (req, res) => {
         { tags: { $in: mf.tags.map(t => new RegExp(t, 'i')) } }
       ];
     }
-    seedResults = await dbHelpers.find('restaurants', q);
+    const allSeed = await dbHelpers.find('restaurants', q);
+    const radiusKm = radiusNum / 1000;
+    const wanted = ilce ? normalizeArea(ilce) : null;
+    combined = allSeed
+      .filter(r => {
+        if (typeof r.lat === 'number' && typeof r.lng === 'number') {
+          return distanceKm(latNum, lngNum, r.lat, r.lng) <= radiusKm;
+        }
+        return wanted && r.area && normalizeArea(r.area) === wanted;
+      })
+      .map(r => ({ ...r, score: rankScore(r.rating, SEED_REVIEW_COUNT) }));
   }
 
-  // 3. Merge & deduplicate (prefer Google data for duplicates)
-  let combined = deduplicateRestaurants(googleResults, seedResults);
+  // Av sahası filtresi + mesafe + açık/aktif
+  if (cat && !cat.all) combined = combined.filter(r => matchCategory(r, cat));
+  combined = combined
+    .filter(r => r.is_open !== false && r.is_active)
+    .map(r => ({ ...r, distance_km: distanceKm(latNum, lngNum, r.lat, r.lng) }));
 
-  // 4. Filter by cuisine if specified
   if (cuisine) {
     const c = safeStr(cuisine, 100).toLowerCase();
     combined = combined.filter(r =>
@@ -93,7 +133,6 @@ router.get('/nearby', asyncHandler(async (req, res) => {
     );
   }
 
-  // 5. Filter by meal_type if specified (for Google results as well)
   if (meal_type && meal_type !== 'all' && MEAL_TYPE_FILTERS[meal_type]) {
     const mf = MEAL_TYPE_FILTERS[meal_type];
     combined = combined.filter(r => {
@@ -107,19 +146,17 @@ router.get('/nearby', asyncHandler(async (req, res) => {
     });
   }
 
-  // 6. Shuffle and limit
-  const result = shuffle(combined).slice(0, limitNum);
+  // Skora göre azalan (kararlı), karıştırma yok
+  combined.sort((a, b) => (b.score || 0) - (a.score || 0));
+  const result = combined.slice(0, limitNum);
 
   res.json({
     restaurants: result,
     meta: {
-      total: combined.length,
-      returned: result.length,
-      google_count: googleResults.length,
-      seed_count: seedResults.length,
-      location: { lat: latNum, lng: lngNum },
-      radius: radiusNum,
-      area_detected: detectArea(latNum, lngNum),
+      source,
+      ilce,
+      open_count: result.length,
+      budget_exhausted: budget.status().nearby.used >= budget.status().nearby.max,
     },
   });
 }));
@@ -166,7 +203,7 @@ router.get('/nearby/areas', asyncHandler(async (req, res) => {
  * Save a Google Places restaurant to the local database
  * (so it persists for tournament history, favorites, etc.)
  */
-router.get('/nearby/lookup/:google_place_id', asyncHandler(async (req, res) => {
+router.get('/nearby/lookup/:google_place_id', requireAdmin, asyncHandler(async (req, res) => {
   const gpid = safeStr(req.params.google_place_id, 200);
 
   // Check if already saved
@@ -177,7 +214,7 @@ router.get('/nearby/lookup/:google_place_id', asyncHandler(async (req, res) => {
   res.status(404).json({ error: 'Restaurant not in local DB. Use POST to save.' });
 }));
 
-router.post('/nearby/save', asyncHandler(async (req, res) => {
+router.post('/nearby/save', requireAdmin, asyncHandler(async (req, res) => {
   const data = req.body;
   if (!data.google_place_id) {
     throw new ValidationError('google_place_id gerekli', 'google_place_id');
@@ -219,38 +256,28 @@ router.post('/nearby/save', asyncHandler(async (req, res) => {
   res.status(201).json(doc);
 }));
 
+/**
+ * GET /api/places/photo/:name — Places foto proxy (anahtar gizli, günlük kapak, cache yok)
+ */
+router.get('/places/photo/:name(*)', asyncHandler(async (req, res) => {
+  // Önce doğrula: geçersiz isimler Google'a gitmez, bütçeyi de tüketmez.
+  if (!/^places\/[^/]+\/photos\/[^/]+$/.test(String(req.params.name))) return res.status(400).end();
+  if (!budget.takeClientPhoto(budget.clientKey(req.ip))) return res.status(429).end();
+  if (!budget.take('photo')) return res.status(429).end();
+  const w = parseInt(req.query.w) || 800;
+  const out = await fetchPhoto(req.params.name, w);
+  if (out.status !== 200) return res.status(out.status === 404 ? 404 : 502).end();
+  res.set('Content-Type', out.contentType);
+  res.set('Cache-Control', 'no-store');
+  res.send(Buffer.from(out.body));
+}));
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/**
- * Detect Istanbul area from coordinates
- * Uses approximate bounding boxes for main districts
- */
-function detectArea(lat, lng) {
-  const districts = [
-    { name: 'Kadikoy',   lat: 40.9828, lng: 29.0290, r: 0.03 },
-    { name: 'Besiktas',  lat: 41.0420, lng: 29.0070, r: 0.025 },
-    { name: 'Beyoglu',   lat: 41.0370, lng: 28.9770, r: 0.025 },
-    { name: 'Sisli',     lat: 41.0600, lng: 28.9870, r: 0.03 },
-    { name: 'Uskudar',   lat: 41.0235, lng: 29.0153, r: 0.025 },
-    { name: 'Fatih',     lat: 41.0186, lng: 28.9497, r: 0.03 },
-    { name: 'Bakirkoy',  lat: 40.9800, lng: 28.8720, r: 0.03 },
-    { name: 'Atasehir',  lat: 40.9830, lng: 29.1100, r: 0.03 },
-    { name: 'Maltepe',   lat: 40.9340, lng: 29.1320, r: 0.03 },
-    { name: 'Sariyer',   lat: 41.1670, lng: 29.0500, r: 0.04 },
-  ];
-
-  let closest = null;
-  let minDist = Infinity;
-
-  for (const d of districts) {
-    const dist = Math.sqrt(Math.pow(lat - d.lat, 2) + Math.pow(lng - d.lng, 2));
-    if (dist < d.r && dist < minDist) {
-      minDist = dist;
-      closest = d.name;
-    }
-  }
-
-  return closest;
+function normalizeArea(s) {
+  return String(s).toLowerCase()
+    .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 /**
@@ -279,29 +306,6 @@ function getAreaDistance(areaName, lat, lng) {
     Math.cos(center.lat * Math.PI / 180) * Math.cos(lat * Math.PI / 180) *
     Math.sin(dLng / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-/**
- * Deduplicate restaurants — prefer Google data when names match
- */
-function deduplicateRestaurants(googleResults, seedResults) {
-  const seen = new Map();
-
-  // Add Google results first (higher priority)
-  for (const r of googleResults) {
-    const key = r.name.toLowerCase().replace(/\s+/g, '');
-    seen.set(key, r);
-  }
-
-  // Add seed results that aren't duplicates
-  for (const r of seedResults) {
-    const key = r.name.toLowerCase().replace(/\s+/g, '');
-    if (!seen.has(key)) {
-      seen.set(key, r);
-    }
-  }
-
-  return Array.from(seen.values());
 }
 
 module.exports = router;

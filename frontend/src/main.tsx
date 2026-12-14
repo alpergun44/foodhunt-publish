@@ -6,7 +6,7 @@ import ErrorBoundary from './components/ui/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 
-const App   = lazy(() => import('./pages/App'))
+const Hunt  = lazy(() => import('./features/hunt/Hunt'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Legal = lazy(() => import('./pages/Legal'))
 const Auth  = lazy(() => import('./pages/Auth'))
@@ -36,7 +36,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
-                <Route path="/"         element={<App />} />
+                <Route path="/"         element={<Hunt />} />
                 <Route path="/giris"    element={<Auth />} />
                 <Route path="/profil"   element={<Auth />} />
                 <Route path="/admin"    element={<Admin />} />

@@ -9,19 +9,19 @@ const ONBOARDING_KEY = 'foodhunt_onboarding_done';
 
 const steps = [
   {
-    emoji: '🏟️',
-    title: 'Turnuva Başlat',
-    description: 'Bölge ve mutfak seç, restoranlar karşı karşıya gelsin. 8 veya 16 restoran arasında seç!',
+    emoji: '🎯',
+    title: 'Av sahanı seç',
+    description: 'Kahvaltı, kebap, balık, tatlı… Bir kategori seç, konumunu ver. Etrafındaki restoranlar sahaya çıksın.',
   },
   {
     emoji: '🆚',
-    title: 'Favori Restoranı Seç',
-    description: 'Her turda iki restoran karşılaşıyor. Hangisini tercih edersen onu seç, şampiyon belirlensin!',
+    title: 'Özelliklerine bak, yarıştır',
+    description: 'Her turda iki restoran: puan, fiyat, mesafe, açık mı, imza ürünler. Yakalamak istediğine dokun.',
   },
   {
-    emoji: '🎉',
-    title: 'Sipariş Ver & Paylaş',
-    description: 'Şampiyon restoranın Yemeksepeti, Getir veya Trendyol linkiyle hemen sipariş ver. Sonucu arkadaşlarınla paylaş!',
+    emoji: '🏷️',
+    title: 'Yakala, sipariş ver',
+    description: 'Sonunda biri yakalanır. Yemeksepeti, Getir, Uber Eats, telefon ya da yol tarifi — sen seç.',
   },
 ];
 

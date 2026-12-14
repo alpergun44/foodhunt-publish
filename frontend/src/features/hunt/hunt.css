@@ -1,0 +1,446 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;400;700;800&display=swap');
+
+/* ─── FoodHunt · Av dili ──────────────────────────────────────────────────
+   Onaylı tuvalden: zemin #0a0a0a, vurgu #C6F432, Inter Tight; isim kalın,
+   mesafe ince (200). Tüm stiller .hunt altında — main.css'e dokunulmaz. */
+
+body:has(.hunt) { background: #0a0a0a; }
+
+.hunt {
+  --hunt-accent: #C6F432;
+  --hunt-bg: #0a0a0a;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--hunt-bg);
+  color: #fff;
+  font-family: 'Inter Tight', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.hunt *, .hunt *::before, .hunt *::after { box-sizing: border-box; }
+/* :where → özgüllük .hunt düzeyinde kalır; .hunt-btn-accent vb. sonradan gelen sınıflar kazanır. */
+.hunt :where(button) { font: inherit; color: inherit; }
+.hunt h1, .hunt h2, .hunt p { margin: 0; }
+.hunt :focus-visible { outline: 2px solid var(--hunt-accent); outline-offset: 2px; }
+
+.hunt-phone {
+  position: relative;
+  max-width: 430px;
+  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 600px;
+  overflow: hidden;
+  background: var(--hunt-bg);
+}
+@media (min-width: 600px) {
+  .hunt-phone { border-left: 1px solid #1d1d1d; border-right: 1px solid #1d1d1d; }
+}
+
+/* ─── Tuval primitifleri ─────────────────────────────────────────────── */
+.hunt .gl {
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.hunt .pill {
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: #ececec;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+.hunt .cb {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.hunt .nm { font-weight: 700; letter-spacing: -1.6px; line-height: .98; overflow-wrap: anywhere; }
+.hunt .nm span { font-weight: 200; letter-spacing: -1px; }
+
+.hunt-screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.hunt-row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hunt-muted { font-size: 14px; line-height: 1.45; color: #b8b8b8; }
+.hunt-muted-sm { font-size: 12px; color: #9a9a9a; }
+.hunt-accent-text { color: var(--hunt-accent); }
+
+.hunt-actions { display: flex; gap: 10px; }
+.hunt-btn {
+  flex: 1;
+  height: 52px;
+  border-radius: 999px;
+  border: none;
+  font-weight: 400;
+  font-size: 15px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .12s ease, opacity .12s ease;
+}
+.hunt-btn:active:not(:disabled) { transform: scale(.98); }
+.hunt-btn:disabled { opacity: .45; cursor: default; }
+.hunt-btn-accent { background: var(--hunt-accent); color: #0a0a0a; font-weight: 700; flex: none; width: 100%; }
+.hunt-actions .hunt-btn-accent { flex: 1; width: auto; }
+.hunt-btn-sm { height: 44px; font-size: 13.5px; }
+.hunt-soon {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  color: #d6d6d6;
+}
+.hunt-link {
+  align-self: center;
+  background: none;
+  border: none;
+  color: #9a9a9a;
+  font-size: 13px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hunt-chip {
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .12);
+  cursor: pointer;
+}
+.hunt-chip.is-on { background: var(--hunt-accent); border-color: var(--hunt-accent); color: #0a0a0a; font-weight: 700; }
+.hunt-chip:disabled { cursor: default; }
+
+/* ─── 1 Karşılama ───────────────────────────────────────────────────── */
+.hunt-welcome {
+  padding: calc(var(--safe-t) + 28px) 22px calc(var(--safe-b) + 26px);
+  justify-content: space-between;
+}
+.hunt-welcome-bg {
+  position: absolute;
+  left: -6px;
+  top: -40px;
+  font-size: 330px;
+  font-weight: 700;
+  letter-spacing: -18px;
+  line-height: .85;
+  color: #1b1b1b;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.hunt-welcome > :not(.hunt-welcome-bg) { position: relative; }
+.hunt-brand { font-size: 15px; font-weight: 700; letter-spacing: -.4px; }
+.hunt-headline {
+  font-size: clamp(44px, 14vw, 56px);
+  font-weight: 400;
+  letter-spacing: -2.6px;
+  line-height: 1.02;
+}
+.hunt-blob { display: inline-block; height: .77em; border-radius: 999px; vertical-align: middle; }
+.hunt-lede { margin-top: 18px; font-size: 14px; line-height: 1.45; color: #b8b8b8; max-width: 270px; }
+
+/* ─── 2 Av sahası ───────────────────────────────────────────────────── */
+.hunt-map {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t) + 20px);
+  width: 94%;
+  aspect-ratio: 304 / 400;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hunt-map img { display: block; width: 100%; height: 100%; user-select: none; }
+.hunt-pin {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  border: 2.5px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .6);
+  transform: translate(-50%, -50%);
+}
+.hunt-pin.is-accent { border-color: var(--hunt-accent); }
+.hunt-pin-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.hunt-topbar {
+  position: absolute;
+  top: calc(var(--safe-t) + 16px);
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+}
+.hunt .hunt-icon-btn { width: 42px; height: 42px; }
+.hunt-pill-btn { cursor: pointer; }
+.hunt-ground-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe-b) + 14px);
+  border-radius: 28px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 2;
+}
+.hunt-size-note { text-align: center; margin: -4px 0 -4px; }
+.hunt-stack { display: flex; }
+.hunt-stack > div { width: 26px; height: 26px; border-radius: 99px; border: 2px solid #0a0a0a; }
+.hunt-stack > div + div { margin-left: -8px; }
+.hunt-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -14px;
+  padding: 0 14px;
+  scrollbar-width: none;
+}
+.hunt-chips::-webkit-scrollbar { display: none; }
+.hunt-seg { display: flex; gap: 6px; background: rgba(0, 0, 0, .4); border-radius: 999px; padding: 4px; }
+.hunt-seg button {
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #d6d6d6;
+  font-size: 13.5px;
+  font-weight: 400;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.hunt-seg button.is-on { background: var(--hunt-accent); color: #0a0a0a; font-weight: 700; }
+.hunt-premium {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  color: var(--hunt-accent);
+}
+.hunt-seg button.is-on .hunt-premium { background: #0a0a0a; }
+
+/* ─── Kart (foto / kategori görseli) ────────────────────────────────── */
+.hunt-card { position: relative; overflow: hidden; }
+.hunt-card-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hunt-card-visual {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+}
+.hunt-card-visual span {
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: .9;
+  color: rgba(255, 255, 255, .16);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hunt-card-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, transparent 24%, transparent 46%, rgba(0, 0, 0, .78) 100%);
+}
+.hunt-attr {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  pointer-events: none;
+}
+.hunt-fill { position: absolute; inset: 0; }
+
+/* ─── 3 Kaydır ──────────────────────────────────────────────────────── */
+.hunt-full { position: absolute; inset: 0; }
+.hunt-full-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: pan-y;
+  transition: transform .25s ease;
+  cursor: grab;
+}
+.hunt-full-wrap.is-next { z-index: 0; cursor: default; }
+.hunt-full-wrap .hunt-attr { top: auto; right: auto; left: 20px; bottom: calc(var(--safe-b) + 96px); }
+.hunt-swipe-info {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--safe-b) + 118px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.hunt-swipe-info .nm { font-size: min(44px, 11.5vw); }
+.hunt-address { font-size: 13px; color: #e6e6e6; display: flex; gap: 6px; align-items: center; min-width: 0; }
+.hunt-address span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hunt-address svg { flex-shrink: 0; }
+.hunt-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.hunt-dots { border-radius: 999px; padding: 4px; display: flex; gap: 3px; }
+.hunt-dots > div { width: 24px; height: 24px; border-radius: 99px; }
+.hunt-dots > .is-past { opacity: .45; }
+.hunt-dots > .is-current { border: 2px solid var(--hunt-accent); }
+.hunt-swipe-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-b) + 28px);
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  z-index: 3;
+}
+.hunt .hunt-like { width: 58px; height: 58px; background: var(--hunt-accent); color: #0a0a0a; border: none; }
+.hunt-swipe-actions .cb:active { transform: scale(.94); }
+
+/* ─── 4 Beğendiklerin ───────────────────────────────────────────────── */
+.hunt-liked {
+  padding: calc(var(--safe-t) + 28px) 14px calc(var(--safe-b) + 24px);
+  gap: 12px;
+  overflow-y: auto;
+}
+.hunt-mosaic { display: flex; gap: 8px; }
+.hunt-mosaic-col { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hunt-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.hunt-tile .hunt-attr { top: 8px; right: 10px; font-size: 9.5px; flex-direction: column; gap: 0; text-align: right; }
+.hunt-tile-info { position: absolute; left: 10px; right: 10px; bottom: 9px; z-index: 2; }
+.hunt-tile-sub { font-size: 11px; color: #ddd; margin-top: 3px; }
+.hunt-tile-cta {
+  height: 160px;
+  background: #2a2a2a;
+  border: 1.5px dashed rgba(255, 255, 255, .25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #cfcfcf;
+}
+.hunt-tile-cta-sub { display: block; margin-top: 6px; font-size: 11px; color: #9a9a9a; }
+.hunt-empty { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+
+/* ─── 5 Turnuva ─────────────────────────────────────────────────────── */
+.hunt-bracket { padding: calc(var(--safe-t) + 22px) 14px calc(var(--safe-b) + 18px); gap: 10px; }
+.hunt-contenders { display: flex; gap: 4px; padding: 0 4px; flex-wrap: wrap; }
+.hunt-contenders > div { width: 8px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .38); }
+.hunt-contenders > .is-out { background: rgba(255, 255, 255, .1); }
+.hunt-contenders > .is-on { background: var(--hunt-accent); }
+.hunt-vs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hunt-vs-card {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+.hunt-vs-card:active { transform: scale(.985); }
+.hunt-vs-info { position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 2; }
+.hunt-vs-badge {
+  align-self: center;
+  position: relative;
+  z-index: 2;
+  margin: -34px 0;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  border: 6px solid #0a0a0a;
+  background: var(--hunt-accent);
+  color: #0a0a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+/* ─── Kazanan ───────────────────────────────────────────────────────── */
+.hunt-winner {
+  padding: calc(var(--safe-t) + 22px) 14px calc(var(--safe-b) + 18px);
+  gap: 12px;
+  overflow-y: auto;
+}
+.hunt-winner-card { flex: 1 0 300px; border-radius: 28px; }
+.hunt-winner-top { position: absolute; top: 14px; left: 14px; z-index: 2; }
+
+/* ─── İlçe seçici ───────────────────────────────────────────────────── */
+.hunt-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, .55);
+  display: flex;
+  align-items: flex-end;
+}
+.hunt .hunt-sheet {
+  width: 100%;
+  margin: 12px 12px calc(var(--safe-b) + 12px);
+  border-radius: 28px;
+  padding: 18px;
+  background: rgba(22, 22, 22, .86);
+}
+.hunt-districts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hunt-districts .pill { font-size: 13.5px; padding: 9px 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hunt-full-wrap, .hunt-btn, .hunt-vs-card { transition: none; }
+}
