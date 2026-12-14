@@ -40,6 +40,14 @@ export function startLabel(mode: Mode, count: number): { text: string; ok: boole
   return size ? { text: `${sizeLabel(size)} turnuvayı başlat`, ok: true } : { text: 'Turnuva için en az 4 mekan gerek', ok: false }
 }
 
+/** Seçilen turnuva açık mekan sayısından büyükse: "30 açık mekan · 16'lı oynanır". */
+export function sizeNote(mode: Mode, open: number): string | null {
+  if (mode === 'swipe') return null
+  const wanted = mode === 'b32' ? 32 : 16
+  const size = bracketSize(open, wanted)
+  return size && size < wanted ? `${open} açık mekan · ${sizeLabel(size)} oynanır` : null
+}
+
 export default function Ground(p: Props) {
   const [cats, setCats] = useState<HuntCategory[]>([])
   useEffect(() => {
@@ -113,6 +121,7 @@ export default function Ground(p: Props) {
           ))}
         </div>
 
+        {p.status === 'ok' && sizeNote(p.mode, count) ? <div className="hunt-muted-sm hunt-size-note">{sizeNote(p.mode, count)}</div> : null}
         <button type="button" className="hunt-btn hunt-btn-accent" disabled={busy || !start.ok || p.status !== 'ok'} onClick={p.onStart}>
           {busy ? 'Bekle…' : start.text}
         </button>

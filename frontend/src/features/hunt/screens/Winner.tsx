@@ -2,13 +2,18 @@ import { useState } from 'react'
 import type { HuntPlace } from '../types'
 import PlaceCard, { formatKm, formatRating } from '../components/PlaceCard'
 
-export function directionsUrl(p: HuntPlace): string {
+export function directionsUrl(p: HuntPlace & { area?: string }): string {
   if (p.lat !== null && p.lng !== null) {
     const dest = encodeURIComponent(`${p.lat},${p.lng}`)
     const pid = p.google_place_id ? `&destination_place_id=${encodeURIComponent(p.google_place_id)}` : ''
     return `https://www.google.com/maps/dir/?api=1&destination=${dest}${pid}`
   }
-  const q = encodeURIComponent(`${p.name} ${p.address}`.trim())
+  // Koordinat yoksa yalnız isim başka şehre gidebilir: semt + İstanbul ekle (adreste yoksa).
+  const parts = [p.name, p.address]
+  const has = (w: string) => p.address.toLocaleLowerCase('tr').includes(w.toLocaleLowerCase('tr'))
+  if (p.area && !has(p.area)) parts.push(p.area)
+  if (!has('İstanbul')) parts.push('İstanbul')
+  const q = encodeURIComponent(parts.filter(Boolean).join(' '))
   return `https://www.google.com/maps/search/?api=1&query=${q}`
 }
 

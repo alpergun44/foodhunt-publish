@@ -6,6 +6,7 @@ import { directionsUrl, telUrl } from './screens/Winner'
 import { accusativeCount, tournamentCta } from './screens/Liked'
 import { sizeLabel } from './screens/Bracket'
 import { usableFix } from './Hunt'
+import { sizeNote } from './screens/Ground'
 import { ANATOLIAN_DISTRICTS } from './components/DistrictPicker'
 import type { HuntPlace } from './types'
 
@@ -22,7 +23,7 @@ describe('getHunt', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       restaurants: [
         { id: 17, name: 'A', cuisine: 'Kebap', rating: 4.2, rating_count: 90, score: 4.1, distance_km: null,
-          image_url: '/x.jpg', address: 'Kadıköy', verified: true },
+          image_url: '/x.jpg', address: '', area: 'Kadıköy', verified: true },
       ],
       meta: { source: 'seed', ilce: 'Kadıköy', open_count: 1, budget_exhausted: false },
     }), { status: 200 }))
@@ -34,7 +35,7 @@ describe('getHunt', () => {
     expect(url).toContain('category=kebap')
     expect(out.meta.ilce).toBe('Kadıköy')
     expect(out.restaurants[0]).toMatchObject({
-      id: '17', source: 'seed', lat: null, lng: null, distance_km: null, phone: '', photo_attribution: '', verified: true,
+      id: '17', source: 'seed', lat: null, lng: null, distance_km: null, phone: '', photo_attribution: '', verified: true, area: 'Kadıköy',
     })
   })
 
@@ -106,6 +107,16 @@ describe('display helpers', () => {
     expect(tournamentCta(3)).toBeNull()
   })
 
+  it('notes when fewer places than the chosen bracket are open', () => {
+    expect(sizeNote('b32', 30)).toBe("30 açık mekan · 16'lı oynanır")
+    expect(sizeNote('b16', 10)).toBe("10 açık mekan · 8'li oynanır")
+    expect(sizeNote('b16', 5)).toBe("5 açık mekan · 4'lü oynanır")
+    expect(sizeNote('b32', 32)).toBeNull()
+    expect(sizeNote('b16', 40)).toBeNull()
+    expect(sizeNote('b16', 3)).toBeNull()
+    expect(sizeNote('swipe', 7)).toBeNull()
+  })
+
   it('categoryVisual is deterministic and has a word', () => {
     const a = categoryVisual('Kebap')
     expect(a).toEqual(categoryVisual('Kebap'))
@@ -123,7 +134,14 @@ describe('winner links', () => {
 
   it('falls back to a name + address search when coordinates are missing', () => {
     const url = directionsUrl(place({ lat: null, lng: null, source: 'seed' }))
-    expect(url).toBe('https://www.google.com/maps/search/?api=1&query=Moda%20Ocakba%C5%9F%C4%B1%20Moda%2C%20Kad%C4%B1k%C3%B6y')
+    expect(url).toBe('https://www.google.com/maps/search/?api=1&query=Moda%20Ocakba%C5%9F%C4%B1%20Moda%2C%20Kad%C4%B1k%C3%B6y%20%C4%B0stanbul')
+  })
+
+  it('adds area and İstanbul to a name-only search', () => {
+    const url = directionsUrl({ ...place({ name: 'Çiya Sofrası', address: '', lat: null, lng: null, source: 'seed' }), area: 'Kadıköy' })
+    expect(decodeURIComponent(url.split('query=')[1])).toBe('Çiya Sofrası Kadıköy İstanbul')
+    const url2 = directionsUrl({ ...place({ name: 'X', address: 'Bağdat Cd., Kadıköy/İstanbul', lat: null, lng: null }), area: 'Kadıköy' })
+    expect(decodeURIComponent(url2.split('query=')[1])).toBe('X Bağdat Cd., Kadıköy/İstanbul')
   })
 
   it('sanitizes phone numbers', () => {

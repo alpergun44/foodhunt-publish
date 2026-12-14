@@ -7,6 +7,7 @@ const Blob = ({ w, bg }: { w: number; bg: string }) => (
 export default function Welcome({ onStart }: Props) {
   return (
     <div className="hunt-screen hunt-welcome">
+      <div className="hunt-welcome-bg" aria-hidden="true">NE YESEM</div>
       <div className="hunt-row-between">
         <div className="hunt-brand">FoodHunt</div>
         <div className="gl pill">

@@ -217,7 +217,7 @@ export interface NearbyArea {
 }
 
 // ─── Av (hunt) ──────────────────────────────────────────────────────────────
-export type HuntRow = HuntPlace & { verified: boolean };
+export type HuntRow = HuntPlace & { verified: boolean; area: string };
 
 export interface HuntResult {
   restaurants: HuntRow[];
@@ -254,6 +254,7 @@ export function toHuntPlace(r: Record<string, unknown>, source: 'google' | 'seed
     google_place_id: str(r.google_place_id) || undefined,
     source,
     verified: source === 'seed' && r.verified === true,
+    area: str(r.area) || str(r.ilce),
   };
 }
 
